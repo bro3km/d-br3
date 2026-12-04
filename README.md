@@ -2,7 +2,7 @@
 
 # d-br3
 
-**`Personal Dotfiles`** \
+**`Personal Dotfiles for my laptop`** \
 `niri` · `quickshell` · `kitty` \
 Arch Linux
 </div>
