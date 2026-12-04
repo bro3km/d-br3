@@ -8,6 +8,12 @@ Arch Linux
 </div>
 
 ---
+> [!NOTE]
+> It works on my machine. \
+>Because they are my personal dotfiles. \
+> I won't help you.\
+> Good Luck. ; )
+
 
 ## Install
 
@@ -40,10 +46,18 @@ sudo ./greeter/setup.sh # the text login on Ctrl+Alt+F2 is the fallback
 
 ## Layout
 
-```
-niri/         compositor config (conf.d/) and helper scripts
-quickshell/   bar, notifications, lock screen, greeter, scripts/
-greeter/      greetd setup for the login screen
-kitty/ fuzzel/ nvim/ gtk-*/ spicetify/   app configs
-systemd/      user units (idle lock)
+```text
+d-br3/
+├── README.md
+├── install.sh
+├── uninstall.sh
+├── greeter/                  # Login screen (greetd)
+├── niri/                     # Compositor config & scripts
+├── quickshell/               # Bar, notifications, lock screen, greeter
+├── kitty/ fuzzel/ nvim/      # App configs
+├── gtk-3.0/ gtk-4.0/ spicetify/
+├── hypr/
+├── assets/ screenshots/ TeStInG/
+└── systemd/
+    └── user/                 # User units (idle lock)
 ```
