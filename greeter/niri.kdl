@@ -1,0 +1,24 @@
+// niri for the login: greetd runs it as the greeter user (setup.sh, /etc/greetd/config.toml).
+// It only shows the quickshell login (quickshell/greeter.qml) and quits once that is done,
+// then greetd starts the session. No binds, so nothing else can be opened from the login.
+
+input {
+    keyboard {
+        numlock
+    }
+    touchpad {
+        tap
+        natural-scroll
+    }
+}
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+// Wallpaper, accent colour, face unlock and user name (scripts/greeter-sync.sh)
+environment {
+    DBR3_STATE "/var/lib/d-br3-greeter"
+}
+
+spawn-sh-at-startup "qs -p /usr/share/d-br3-greeter/quickshell/greeter.qml; niri msg action quit --skip-confirmation"

@@ -1,0 +1,148 @@
+// Keybinds, based on br3-dots (config/niri/binds.kdl).
+// The titles (hotkey-overlay-title) appear in the keybind list (Super+#, quickshell/Keybinds.qml).
+// "Category: Text (note)" groups them; binds with the same title share one row.
+// Differences to br3: the br3 panels and scripts are replaced by what is installed here
+// (fuzzel, Nautilus, Firefox, quickshell lock screen and wallpaper picker); binds for br3-only tools
+// (clipboard, dashboard, OCR, recording, emoji, colour picker, ...) are left out.
+
+binds {
+
+    // Bar
+    Mod+Space hotkey-overlay-title="Bar: App launcher" { spawn "fuzzel"; }
+    Ctrl+Shift+Escape hotkey-overlay-title="Bar: Power menu" { spawn-sh "~/.config/quickshell/scripts/power-menu.sh"; }
+    Ctrl+Mod+T hotkey-overlay-title="Bar: Change wallpaper" { spawn-sh "qs ipc call wallpapers toggle"; }
+    Ctrl+Mod+W hotkey-overlay-title="Bar: Random wallpaper" { spawn-sh "qs ipc call wallpaper random"; }
+    Ctrl+Mod+R allow-when-locked=true hotkey-overlay-title="Bar: Restart" { spawn-sh "pkill -x qs; exec qs"; }
+
+    // Shell
+    Mod+Tab hotkey-overlay-title="Shell: Workspace overview" { toggle-overview; }
+    Mod+numbersign hotkey-overlay-title="Shell: Keybind list" { spawn-sh "qs ipc call keybinds toggle"; }
+    F12 hotkey-overlay-title="Shell: Keybind list" { spawn-sh "qs ipc call keybinds toggle"; }
+    Mod+N hotkey-overlay-title="Shell: Toggle do not disturb" { spawn "qs" "ipc" "call" "notifications" "toggleDnd"; }
+    // niri's built-in list as fallback (works without quickshell)
+    Mod+Shift+numbersign hotkey-overlay-title=null { show-hotkey-overlay; }
+    F7 hotkey-overlay-title="System: Display menu (like Win+P)" { spawn-sh "python3 ~/.config/niri/scripts/display-menu.py"; }
+    // F7 without Fn: the laptop sends Super+P (Win+P)
+    Mod+P hotkey-overlay-title=null { spawn-sh "python3 ~/.config/niri/scripts/display-menu.py"; }
+
+    // Brightness / volume
+    XF86MonBrightnessUp allow-when-locked=true hotkey-overlay-title="System: Brightness up" { spawn "brightnessctl" "--class=backlight" "set" "5%+"; }
+    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="System: Brightness down" { spawn "brightnessctl" "--class=backlight" "set" "5%-"; }
+    XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Media: Volume up" { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%+ -l 1.5"; }
+    XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Media: Volume down" { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%-"; }
+
+    // Utilities
+    Mod+Shift+S hotkey-overlay-title="Tools: Screenshot area" { screenshot; }
+    Print allow-when-locked=true hotkey-overlay-title="Tools: Screenshot >> clipboard" { spawn-sh "niri msg action screenshot-screen --write-to-disk false"; }
+    Ctrl+Print allow-when-locked=true hotkey-overlay-title="Tools: Screenshot >> clipboard & file" { spawn-sh "mkdir -p ~/Pictures/Screenshots && niri msg action screenshot-screen --path \"$HOME/Pictures/Screenshots/Screenshot_$(date '+%Y-%m-%d_%H.%M.%S').png\""; }
+
+    // Media
+    Mod+Shift+N allow-when-locked=true hotkey-overlay-title="Media: Next track" { spawn-sh "playerctl next"; }
+    XF86AudioNext allow-when-locked=true hotkey-overlay-title=null { spawn-sh "playerctl next"; }
+    XF86AudioPrev allow-when-locked=true hotkey-overlay-title=null { spawn-sh "playerctl previous"; }
+    Mod+Shift+B allow-when-locked=true hotkey-overlay-title="Media: Previous track" { spawn-sh "playerctl previous"; }
+    Mod+Shift+P allow-when-locked=true hotkey-overlay-title="Media: Play/pause" { spawn-sh "playerctl play-pause"; }
+    XF86AudioPlay allow-when-locked=true hotkey-overlay-title=null { spawn-sh "playerctl play-pause"; }
+    XF86AudioPause allow-when-locked=true hotkey-overlay-title=null { spawn-sh "playerctl play-pause"; }
+    XF86AudioMute allow-when-locked=true hotkey-overlay-title=null { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    Mod+Shift+M allow-when-locked=true hotkey-overlay-title="Media: Mute" { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86AudioMicMute allow-when-locked=true hotkey-overlay-title=null { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+    Mod+Alt+M allow-when-locked=true hotkey-overlay-title="Media: Mute microphone" { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+
+    // Windows
+    Mod+Left hotkey-overlay-title="Window: Focus left" { focus-column-left; }
+    Mod+Right hotkey-overlay-title="Window: Focus right" { focus-column-right; }
+    Mod+Up hotkey-overlay-title="Window: Focus up" { focus-window-up; }
+    Mod+Down hotkey-overlay-title="Window: Focus down" { focus-window-down; }
+    Mod+Shift+Left hotkey-overlay-title="Window: Move left" { move-column-left; }
+    Mod+Shift+Right hotkey-overlay-title="Window: Move right" { move-column-right; }
+    Mod+Shift+Up hotkey-overlay-title="Window: Move up" { move-window-up; }
+    Mod+Shift+Down hotkey-overlay-title="Window: Move down" { move-window-down; }
+    Mod+Q hotkey-overlay-title="Window: Close" { close-window; }
+    Mod+Shift+Alt+Q hotkey-overlay-title="Window: Force kill" { spawn-sh "kill -9 \"$(niri msg --json focused-window | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"pid\"])')\""; }
+    Mod+Minus repeat=true hotkey-overlay-title="Window: Shrink split" { set-column-width "-10%"; }
+    Mod+Plus repeat=true hotkey-overlay-title="Window: Grow split" { set-column-width "+10%"; }
+    Mod+Alt+Space hotkey-overlay-title="Window: Float/tile" { toggle-window-floating; }
+    Mod+D hotkey-overlay-title="Window: Maximize" { maximize-column; }
+    Mod+F hotkey-overlay-title="Window: Fullscreen" { fullscreen-window; }
+    Mod+Alt+F hotkey-overlay-title="Window: Fake fullscreen" { toggle-windowed-fullscreen; }
+
+    // Columns (niri only)
+    Mod+R hotkey-overlay-title="Column: Cycle width" { switch-preset-column-width; }
+    Mod+Alt+Left hotkey-overlay-title="Column: Window into/out of left column" { consume-or-expel-window-left; }
+    Mod+Alt+Right hotkey-overlay-title="Column: Window into/out of right column" { consume-or-expel-window-right; }
+    Mod+T hotkey-overlay-title="Column: Tabs on/off" { toggle-column-tabbed-display; }
+    Mod+Home hotkey-overlay-title="Column: Go to first" { focus-column-first; }
+    Mod+End hotkey-overlay-title="Column: Go to last" { focus-column-last; }
+
+    // Workspaces
+    Mod+Alt+1 hotkey-overlay-title="Window: Send to workspace 1 (numpad too)" { move-window-to-workspace 1 focus=false; }
+    Mod+Alt+KP_1 hotkey-overlay-title=null { move-window-to-workspace 1 focus=false; }
+    Mod+1 hotkey-overlay-title="Workspace: Go to 1 (numpad too)" { focus-workspace 1; }
+    Mod+KP_1 hotkey-overlay-title=null { focus-workspace 1; }
+    Mod+Alt+2 hotkey-overlay-title="Window: Send to workspace 2 (numpad too)" { move-window-to-workspace 2 focus=false; }
+    Mod+Alt+KP_2 hotkey-overlay-title=null { move-window-to-workspace 2 focus=false; }
+    Mod+2 hotkey-overlay-title="Workspace: Go to 2 (numpad too)" { focus-workspace 2; }
+    Mod+KP_2 hotkey-overlay-title=null { focus-workspace 2; }
+    Mod+Alt+3 hotkey-overlay-title="Window: Send to workspace 3 (numpad too)" { move-window-to-workspace 3 focus=false; }
+    Mod+Alt+KP_3 hotkey-overlay-title=null { move-window-to-workspace 3 focus=false; }
+    Mod+3 hotkey-overlay-title="Workspace: Go to 3 (numpad too)" { focus-workspace 3; }
+    Mod+KP_3 hotkey-overlay-title=null { focus-workspace 3; }
+    Mod+Alt+4 hotkey-overlay-title="Window: Send to workspace 4 (numpad too)" { move-window-to-workspace 4 focus=false; }
+    Mod+Alt+KP_4 hotkey-overlay-title=null { move-window-to-workspace 4 focus=false; }
+    Mod+4 hotkey-overlay-title="Workspace: Go to 4 (numpad too)" { focus-workspace 4; }
+    Mod+KP_4 hotkey-overlay-title=null { focus-workspace 4; }
+    Mod+Alt+5 hotkey-overlay-title="Window: Send to workspace 5 (numpad too)" { move-window-to-workspace 5 focus=false; }
+    Mod+Alt+KP_5 hotkey-overlay-title=null { move-window-to-workspace 5 focus=false; }
+    Mod+5 hotkey-overlay-title="Workspace: Go to 5 (numpad too)" { focus-workspace 5; }
+    Mod+KP_5 hotkey-overlay-title=null { focus-workspace 5; }
+    Mod+Alt+6 hotkey-overlay-title="Window: Send to workspace 6 (numpad too)" { move-window-to-workspace 6 focus=false; }
+    Mod+Alt+KP_6 hotkey-overlay-title=null { move-window-to-workspace 6 focus=false; }
+    Mod+6 hotkey-overlay-title="Workspace: Go to 6 (numpad too)" { focus-workspace 6; }
+    Mod+KP_6 hotkey-overlay-title=null { focus-workspace 6; }
+    Mod+Alt+7 hotkey-overlay-title="Window: Send to workspace 7 (numpad too)" { move-window-to-workspace 7 focus=false; }
+    Mod+Alt+KP_7 hotkey-overlay-title=null { move-window-to-workspace 7 focus=false; }
+    Mod+7 hotkey-overlay-title="Workspace: Go to 7 (numpad too)" { focus-workspace 7; }
+    Mod+KP_7 hotkey-overlay-title=null { focus-workspace 7; }
+    Mod+Alt+8 hotkey-overlay-title="Window: Send to workspace 8 (numpad too)" { move-window-to-workspace 8 focus=false; }
+    Mod+Alt+KP_8 hotkey-overlay-title=null { move-window-to-workspace 8 focus=false; }
+    Mod+8 hotkey-overlay-title="Workspace: Go to 8 (numpad too)" { focus-workspace 8; }
+    Mod+KP_8 hotkey-overlay-title=null { focus-workspace 8; }
+    Mod+Alt+9 hotkey-overlay-title="Window: Send to workspace 9 (numpad too)" { move-window-to-workspace 9 focus=false; }
+    Mod+Alt+KP_9 hotkey-overlay-title=null { move-window-to-workspace 9 focus=false; }
+    Mod+9 hotkey-overlay-title="Workspace: Go to 9 (numpad too)" { focus-workspace 9; }
+    Mod+KP_9 hotkey-overlay-title=null { focus-workspace 9; }
+    Mod+Alt+0 hotkey-overlay-title="Window: Send to workspace 10 (numpad too)" { move-window-to-workspace 10 focus=false; }
+    Mod+Alt+KP_0 hotkey-overlay-title=null { move-window-to-workspace 10 focus=false; }
+    Mod+0 hotkey-overlay-title="Workspace: Go to 10 (numpad too)" { focus-workspace 10; }
+    Mod+KP_0 hotkey-overlay-title=null { focus-workspace 10; }
+    Mod+Shift+WheelScrollUp cooldown-ms=150 hotkey-overlay-title="Window: To previous workspace" { move-window-to-workspace-up; }
+    Mod+Shift+WheelScrollDown cooldown-ms=150 hotkey-overlay-title="Window: To next workspace" { move-window-to-workspace-down; }
+    Ctrl+Mod+Shift+Left hotkey-overlay-title=null { move-window-to-workspace-up; }
+    Ctrl+Mod+Shift+Right hotkey-overlay-title=null { move-window-to-workspace-down; }
+    Ctrl+Mod+Left hotkey-overlay-title="Workspace: Previous" { focus-workspace-up; }
+    Ctrl+Mod+Right hotkey-overlay-title="Workspace: Next" { focus-workspace-down; }
+    Ctrl+Mod+Up hotkey-overlay-title="Workspace: 5 back" { spawn-sh "i=$(niri msg --json workspaces | python3 -c 'import json, sys; print(next(w[\"idx\"] for w in json.load(sys.stdin) if w[\"is_focused\"]))'); niri msg action focus-workspace $(( i > 5 ? i - 5 : 1 ))"; }
+    Ctrl+Mod+Down hotkey-overlay-title="Workspace: 5 forward" { spawn-sh "i=$(niri msg --json workspaces | python3 -c 'import json, sys; print(next(w[\"idx\"] for w in json.load(sys.stdin) if w[\"is_focused\"]))'); niri msg action focus-workspace $(( i + 5 ))"; }
+    Mod+WheelScrollUp cooldown-ms=150 hotkey-overlay-title=null { focus-workspace-up; }
+    Mod+WheelScrollDown cooldown-ms=150 hotkey-overlay-title=null { focus-workspace-down; }
+
+    // Session
+    Mod+L hotkey-overlay-title="Session: Lock" { spawn-sh "~/.config/quickshell/lock/lock.sh"; }
+    Mod+Shift+L allow-when-locked=true hotkey-overlay-title="Session: Sleep" { spawn-sh "systemctl suspend || loginctl suspend"; }
+    Ctrl+Shift+Alt+Mod+Delete hotkey-overlay-title="Session: Shut down" { spawn-sh "systemctl poweroff || loginctl poweroff"; }
+    Mod+Shift+E hotkey-overlay-title="Session: Quit niri" { quit; }
+    // Without allow-when-locked: does nothing on the lock screen; asks for the password
+    F8 hotkey-overlay-title="Session: Face unlock on/off" { spawn-sh "qs ipc call face toggle"; }
+    // F8 without Fn: the laptop sends Super+. (emoji key)
+    Mod+Period hotkey-overlay-title=null { spawn-sh "qs ipc call face toggle"; }
+    // Passthrough mode: hands all keys to the window if it asks for it (VMs, remote desktop)
+    Mod+Alt+F1 allow-inhibiting=false hotkey-overlay-title="Session: Passthrough mode on/off (all other keybinds off)" { toggle-keyboard-shortcuts-inhibit; }
+
+    // Apps
+    Mod+Return hotkey-overlay-title="App: Terminal" { spawn "kitty"; }
+    Mod+E hotkey-overlay-title="App: File manager" { spawn "nautilus" "--new-window"; }
+    Mod+C hotkey-overlay-title="App: Neovim" { spawn "kitty" "nvim"; }
+    Mod+W hotkey-overlay-title="App: Browser" { spawn "firefox"; }
+    Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
+}

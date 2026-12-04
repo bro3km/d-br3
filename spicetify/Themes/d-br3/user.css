@@ -1,0 +1,489 @@
+/* d-br3 Spicetify theme: floating panels on the kitty background (08090e),
+   bar fonts, accent (wallpaper colour from color.ini, written by accent.py) only on the few interactive highlights.
+   Base matches kitty.conf, the rest Theme.qml: surface 000000 < card 1a1a1a < hover 262626, panels get a 1px 15% white edge.
+   Radii: 8px panels/search/player, 6px cards/tiles, 4px small thumbs.
+   Spotify (CEF) has no window alpha: all surfaces are opaque, niri fades the whole window.
+   Selectors: data-testid / data-encore-id / aria-label / main-* classes found in the xpui bundle.
+   Hashed classes (.nL2a…, .h1Aj…, .JIrO…) may break on Spotify updates; panels are found via :has() instead. */
+
+:root {
+  --d-br3-radius: 8px;
+  --d-br3-radius-card: 6px;
+  --d-br3-radius-thumb: 4px;
+  --d-br3-bg: #08090e;
+  --d-br3-panel: #000000;
+  --d-br3-card: #1a1a1a;
+  --d-br3-hover: #262626;
+  --d-br3-line: rgb(255 255 255 / 15%);
+  --d-br3-text-dim: #808080;
+  --d-br3-accent: var(--spice-button);
+  --d-br3-gap: 24px;
+  --d-br3-inset: 32px;
+  --d-br3-fast: 150ms;
+}
+
+/* Encore palette: no tinted/cover-coloured bases */
+:root,
+body,
+.encore-dark-theme,
+.encore-base-set,
+.Root {
+  --background-base: #000000;
+  --background-highlight: #1a1a1a;
+  --background-press: #1a1a1a;
+  --background-elevated-base: #1a1a1a;
+  --background-elevated-highlight: #262626;
+  --background-elevated-press: #262626;
+  --background-tinted-base: #1a1a1a;
+  --background-tinted-highlight: #262626;
+  --background-tinted-press: #262626;
+  --essential-bright-accent: var(--spice-button);
+  --text-bright-accent: var(--spice-button);
+}
+
+/* Fonts: Adwaita Sans UI, JetBrainsMono Nerd Font for monospace bits */
+body,
+.encore-dark-theme,
+.Root {
+  --encore-body-font-stack: "Adwaita Sans", sans-serif;
+  --fg-family: "Adwaita Sans", sans-serif;
+  font-family: "Adwaita Sans", sans-serif;
+}
+
+code,
+pre,
+kbd {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+}
+
+/* Window: opaque base, panels float on it as cards */
+html,
+body,
+.Root,
+.Root > div,
+.Root__top-container {
+  background: var(--d-br3-bg) !important;
+  background-color: var(--d-br3-bg) !important;
+  background-image: none !important;
+  border: none;
+  box-shadow: none;
+}
+
+/* Panels: library, main view, right sidebar. One level above the base, 1px edge. */
+.Root > div > div:has(> nav[aria-label="Main"]),
+.Root > div > div:has(> .main-view-container),
+.Root > div > div:has(> .Root__right-sidebar-expanded),
+.Root > div > div:has(> .Root__right-sidebar-peek) {
+  background: var(--d-br3-panel) !important;
+  border: 1px solid var(--d-br3-line);
+  border-radius: var(--d-br3-radius);
+  overflow: hidden;
+}
+
+.main-topBar-background,
+.main-topBar-overlay,
+.main-entityHeader-background,
+.main-actionBarBackground-background,
+.main-home-homeHeader,
+[data-testid="topbar"],
+[data-testid="home-page"],
+.main-view-container,
+.main-view-container__scroll-node-child,
+.Root__right-sidebar-peek,
+.Root__right-sidebar-overlayWrapper,
+nav[aria-label="Main"],
+nav[aria-label="Main"] > div {
+  background: transparent !important;
+  background-image: none !important;
+}
+
+/* Player as a floating panel like the others */
+.Root > div > div:has(> [data-testid="now-playing-bar"]) {
+  background: var(--d-br3-bg) !important;
+}
+
+[data-testid="now-playing-bar"] {
+  background: var(--d-br3-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--d-br3-line);
+  border-radius: var(--d-br3-radius);
+  padding-inline: 12px;
+}
+
+[data-testid="now-playing-bar"] [data-testid="cover-art-container"],
+[data-testid="now-playing-bar"] [data-testid="cover-art-container"] img {
+  border-radius: var(--d-br3-radius-thumb);
+  overflow: hidden;
+}
+
+/* Player text: title 14/600 white, artist 12 dim */
+[data-testid="now-playing-widget-v2"] a[href^="/album"],
+[data-testid="now-playing-widget-v2"] a[href^="/album"] span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+[data-testid="now-playing-widget-v2-byline"],
+[data-testid="now-playing-widget-v2-byline"] a {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--d-br3-text-dim);
+}
+
+[data-testid="now-playing-widget-v2-byline"] a:hover {
+  color: #fff;
+}
+
+/* Cover-coloured gradient layers (inline styles) in main view and sidebar */
+.main-view-container [style*="--background-base"],
+.Root__right-sidebar-peek [style*="--background-base"],
+.main-view-container [style*="gradient"],
+.Root__right-sidebar-peek [style*="gradient"],
+.main-view-container [style*="--background-color"],
+.Root__right-sidebar-peek [style*="--background-color"] {
+  --background-base: #000000 !important;
+  --background-highlight: #1a1a1a !important;
+  --background-press: #1a1a1a !important;
+  --background-elevated-base: #1a1a1a !important;
+  --background-elevated-highlight: #262626 !important;
+  --background-elevated-press: #262626 !important;
+  background-image: none !important;
+  background-color: transparent !important;
+}
+
+/* Cards, inputs, menus */
+.main-card-card,
+.main-card-cardContainer,
+.main-card-imageContainer,
+.main-cardImage-imageWrapper,
+.main-cardImage-image {
+  border-radius: var(--d-br3-radius-card);
+}
+
+.main-contextMenu-menu,
+.main-search-searchBar input,
+[data-testid="topbar"] form input,
+.Root form input[type="search"] {
+  border-radius: var(--d-br3-radius);
+}
+
+.main-card-card {
+  background-color: var(--d-br3-card);
+}
+
+.main-contextMenu-menu {
+  background-color: var(--d-br3-card);
+  border: 1px solid var(--d-br3-line);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+
+.main-contextMenu-menuItemButton,
+.main-trackList-trackListRow {
+  border-radius: var(--d-br3-radius-card);
+}
+
+/* Global nav: search and home button on the raised level, same 48px height, 8px radius */
+.Root form[role="search"],
+.Root form:has(input[data-testid="search-input"]) {
+  background-color: var(--d-br3-card) !important;
+  border-radius: var(--d-br3-radius);
+}
+
+button[aria-label="Home"] {
+  background-color: var(--d-br3-card) !important;
+  border-radius: var(--d-br3-radius) !important;
+}
+
+button[aria-label="Home"]:hover {
+  background-color: var(--d-br3-hover) !important;
+}
+
+/* Small thumbs: library, queue */
+nav[aria-label="Main"] img,
+aside[aria-label="Now playing view"] ul img,
+aside[aria-label="Now playing view"] [data-encore-id="listRow"] img {
+  border-radius: var(--d-br3-radius-thumb);
+}
+
+/* Hover states: calm background change */
+.main-card-card:hover,
+.main-trackList-trackListRow:hover {
+  background-color: var(--d-br3-hover);
+}
+
+.main-trackList-trackListRow:hover {
+  background-color: var(--d-br3-hover) !important;
+}
+
+/* Calm home: shelves only use Spotify's own 16px flex gap, no card descriptions, no filter chips */
+.main-view-container__scroll-node-child section {
+  margin-block: 0 !important;
+}
+
+.main-gridContainer-gridContainer {
+  --grid-gap: var(--d-br3-gap);
+}
+
+[data-testid="home-page"] [data-encore-id="cardSubtitle"] {
+  display: none !important;
+}
+
+/* Home: same inset left and right (grid, shelf titles, "Show all"), less dead space at the top
+   (the sticky filter-chip row is empty, 64px -> 24px) */
+.main-home-content {
+  padding-inline: var(--d-br3-inset) !important;
+}
+
+.main-view-container__scroll-node-child div:has(> .contentSpacing > div > [role="list"][aria-label="Home Filters"]) {
+  height: 24px;
+}
+
+/* Shortcut tiles on the raised level, 6px radius */
+.view-homeShortcutsGrid-shortcut {
+  border-radius: var(--d-br3-radius-card);
+  background-color: var(--d-br3-card);
+  overflow: hidden;
+}
+
+.view-homeShortcutsGrid-shortcut:hover {
+  background-color: var(--d-br3-hover);
+}
+
+.view-homeShortcutsGrid-shortcut [data-encore-id="text"],
+.view-homeShortcutsGrid-content {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Carousels run to the panel edge: fade the last 48px instead of a hard cut */
+[data-testid="component-shelf"] .JIrO_Kklclbf_mnPX9Dh {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+
+/* Checked live in the DOM (Spotify 2026-11). Hashed classes may break on Spotify updates.
+   Hidden: Marketplace button, home filter chips, "New release from" hero,
+   Now Playing "Switch to video", and its sections (lyrics, videos, artist, credits,
+   tour, merch). Cover, title, artist and queue stay. */
+button[aria-label="Marketplace"],
+[role="list"][aria-label="Home Filters"],
+[data-testid="home-page"] section:has(> [data-encore-id="listRow"]),
+aside[aria-label="Now playing view"] .encore-over-media-set,
+aside[aria-label="Now playing view"] div:has(> .encore-over-media-set),
+aside[aria-label="Now playing view"] div:has(> [data-testid="lyrics-npv-section"]),
+aside[aria-label="Now playing view"] div:has(> .nL2a9KOrkvOlg4iyuRDL) {
+  display: none !important;
+}
+
+/* Now Playing cover: square 1:1 with 16px inset (the panel padding) and 8px radius.
+   Spotify lays the canvas/cover absolutely over the whole header with negative margins;
+   pull it into the 248px square. */
+aside[aria-label="Now playing view"] .b29_zcIK2XzyIB3xt54W {
+  aspect-ratio: 1;
+  border-radius: var(--d-br3-radius);
+  overflow: hidden;
+}
+
+aside[aria-label="Now playing view"] .b29_zcIK2XzyIB3xt54W > div,
+aside[aria-label="Now playing view"] .b29_zcIK2XzyIB3xt54W > div > div,
+aside[aria-label="Now playing view"] .b29_zcIK2XzyIB3xt54W > div > div > div {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+aside[aria-label="Now playing view"] .b29_zcIK2XzyIB3xt54W video,
+aside[aria-label="Now playing view"] .b29_zcIK2XzyIB3xt54W img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* No cover-colour scrims over the art */
+aside[aria-label="Now playing view"] .b29_zcIK2XzyIB3xt54W [aria-hidden="true"] {
+  display: none;
+}
+
+/* Home header tinted by cover colour */
+.h1AjDPMDbQn9UTUl6owY {
+  background: transparent !important;
+}
+
+/* Type scale: section title 20/700 white, card title 14/600, subtitle 13/400 dim */
+[data-testid="home-page"] h2[data-encore-id="listRowTitle"],
+[data-testid="home-page"] h2[data-encore-id="listRowTitle"] span,
+.main-shelf-title,
+[data-testid="shelf-title"] {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+  line-height: 28px;
+  color: #fff;
+}
+
+[data-encore-id="cardTitle"] {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+[data-encore-id="cardSubtitle"] {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--d-br3-text-dim);
+}
+
+/* Two-line titles ("Made For" over the name): one line, small grey lead-in before the name */
+[data-testid="home-page"] .e-101040-legacy-list-row__column:has(> p[data-encore-id="listRowTitle"]) {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+
+[data-testid="home-page"] p[data-encore-id="listRowTitle"] {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--d-br3-text-dim);
+  white-space: nowrap;
+}
+
+/* "Show all": flush with the right inset, dim, white on hover */
+[data-testid="home-page"] a.dx8gNzjE0xCEFww86lU5 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--d-br3-text-dim);
+  margin-inline-end: 0;
+}
+
+[data-testid="home-page"] a.dx8gNzjE0xCEFww86lU5:hover {
+  color: #fff;
+}
+
+/* Ads, promos, upsell, Marketplace cart button (Spicetify nav link), install/premium links */
+[data-testid="home-ads-container"],
+[data-testid="home-ad-card"],
+[data-testid="home-dsa-message-banner"],
+[data-testid="storefront"],
+[data-testid="concert-promo"],
+[data-testid="upsell-download-app-button"],
+[data-testid="campaign-card"],
+[data-testid="ad-companion-card"],
+[data-testid="embedded-ad-carousel"],
+[data-testid="plan-card"],
+.main-topBar-UpgradeButton,
+.main-home-promo,
+[data-testid="topbar"] a[href^="/marketplace"],
+[data-testid="topbar"] [aria-label="Marketplace"],
+.main-topBar-container a[href^="/marketplace"],
+.main-topBar-container [aria-label="Marketplace"],
+a[href*="/premium"],
+a[href^="/marketplace"][aria-label],
+[data-testid="topbar"] button:has(> svg[aria-label*="cart" i]),
+button[aria-label*="Premium" i],
+a[aria-label*="Premium" i],
+a[aria-label*="Install" i] {
+  display: none !important;
+}
+
+/* Right sidebar: cover, title/artist + queue.
+   Hidden: switch-to-video, lyrics preview, related videos, artist bio */
+.Root__right-sidebar [data-testid="video-player-npv"],
+.Root__right-sidebar [data-testid="video-playback-surface"],
+.Root__right-sidebar [data-testid="lyrics-npv-section"],
+.Root__right-sidebar [data-testid="npv-artist-bio-button"],
+.Root__right-sidebar [data-testid="video-card-image"],
+.Root__right-sidebar [data-testid="related-video-card-placeholder"],
+.Root__right-sidebar [data-testid="on-tour-card"],
+.Root__right-sidebar [data-testid="track-artist-link-card"],
+.Root__right-sidebar [data-testid="author-about-card"],
+.Root__right-sidebar [id="related-videos"],
+.Root__right-sidebar :has(> button[aria-label*="video" i]),
+.Root__right-sidebar .main-nowPlayingView-section:has([data-testid="video-card-image"]),
+.Root__right-sidebar .main-nowPlayingView-section:has([data-testid="related-video-card-placeholder"]),
+.Root__right-sidebar .main-nowPlayingView-section:has([data-testid^="npv-artist-bio"]),
+.Root__right-sidebar .main-nowPlayingView-section:has([data-testid="lyrics-npv-section"]),
+.main-nowPlayingView-lyricsContent {
+  display: none !important;
+}
+
+/* Queue box: raised level like the search field, directly below the title */
+aside[aria-label="Now playing view"] section:has([data-encore-id="listRow"]) {
+  background-color: var(--d-br3-card);
+  border-radius: var(--d-br3-radius);
+}
+
+aside[aria-label="Now playing view"] section h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+aside[aria-label="Now playing view"] section a:has(> .e-101040-button__children),
+aside[aria-label="Now playing view"] section button:has(> .e-101040-button__children) {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--d-br3-text-dim);
+}
+
+aside[aria-label="Now playing view"] section a:has(> .e-101040-button__children):hover,
+aside[aria-label="Now playing view"] section button:has(> .e-101040-button__children):hover {
+  color: #fff;
+}
+
+aside[aria-label="Now playing view"] section .e-101040-button__children {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Motion: short ease-out, only background-color / opacity / transform, no loops */
+.main-card-card,
+.main-trackList-trackListRow,
+.main-contextMenu-menuItemButton,
+.view-homeShortcutsGrid-shortcut,
+button[aria-label="Home"],
+.e-101040-legacy-button,
+[data-testid="now-playing-bar"] button,
+[data-testid="playback-progressbar"] *,
+[data-testid="volume-bar"] * {
+  transition: background-color var(--d-br3-fast) ease-out, opacity var(--d-br3-fast) ease-out,
+    transform var(--d-br3-fast) ease-out;
+}
+
+.e-101040-legacy-button:active,
+[data-testid="now-playing-bar"] button:active {
+  transform: scale(0.94);
+}
+
+@keyframes d-br3-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.main-contextMenu-menu,
+[role="dialog"],
+[role="tooltip"] {
+  animation: d-br3-pop var(--d-br3-fast) ease-out;
+}
+
+@keyframes d-br3-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.main-view-container__scroll-node-child > *,
+.Root__right-sidebar-peek aside {
+  animation: d-br3-fade var(--d-br3-fast) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

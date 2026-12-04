@@ -1,0 +1,18 @@
+#%PAM-1.0
+# Written by d-br3 greeter/setup.sh (the original is greetd.orig), based on ly's.
+# Face unlock (Howdy) first while /var/lib/d-br3-greeter/face-unlock exists (F8),
+# otherwise straight to the password. After a face login the keyring stays locked
+# (it needs the password) and asks for it once.
+auth       requisite    pam_nologin.so
+auth       [success=ignore default=1] pam_exec.so quiet /usr/bin/test -e /var/lib/d-br3-greeter/face-unlock
+-auth      sufficient   pam_howdy.so
+auth       include      login
+-auth      optional     pam_gnome_keyring.so
+
+account    include      login
+
+password   include      login
+-password  optional     pam_gnome_keyring.so use_authtok
+
+session    include      login
+-session   optional     pam_gnome_keyring.so auto_start

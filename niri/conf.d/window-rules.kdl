@@ -1,0 +1,144 @@
+// Window rules let you adjust behavior for individual windows.
+// Find more information on the wiki:
+// https://niri-wm.github.io/niri/Configuration:-Window-Rules
+
+// Work around WezTerm's initial configure bug
+// by setting an empty default-column-width.
+window-rule {
+    // This regular expression is intentionally made as specific as possible,
+    // since this is the default config, and we want no false positives.
+    // You can get away with just app-id="wezterm" if you want.
+    match app-id=r#"^org\.wezfurlong\.wezterm$"#
+    default-column-width {}
+}
+
+// Open the Firefox picture-in-picture player as floating by default.
+window-rule {
+    // This app-id regular expression will work for both:
+    // - host Firefox (app-id is "firefox")
+    // - Flatpak Firefox (app-id is "org.mozilla.firefox")
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+// Example: enable rounded corners for all windows.
+// (This example rule is commented out with a "/-" in front.)
+window-rule {
+    geometry-corner-radius 8
+    clip-to-geometry true
+}
+
+// Context menus and popups of all windows: blur behind, 0.85 like the window base.
+// Opacity also fades the text, but apps draw opaque popups, so it is needed (same as Spotify).
+window-rule {
+    popups {
+        opacity 0.85
+        geometry-corner-radius 8
+        background-effect {
+            blur true
+        }
+    }
+}
+
+// Kitty: rounded corners + blur behind the transparent background
+window-rule {
+    match app-id="^kitty$"
+    // Open floating at the final size right away; niri centres new floating windows.
+    // Avoids the stretched/off-centre first window caused by resizing after opening.
+    open-floating true
+    default-column-width { proportion 0.78; }
+    default-window-height { proportion 0.82; }
+    draw-border-with-background false
+    background-effect {
+        blur true
+    }
+    // Tiling once other windows are on the workspace is done by scripts/kitty-float.py
+
+
+}
+// Tiled kitty (side by side): the big shadow above would fall onto the neighbouring
+// transparent window and make everything look dark, so use a light one instead.
+window-rule {
+    match app-id="^kitty$" is-floating=false
+    shadow {
+        on
+        softness 30
+        spread 4
+        offset x=0 y=6
+        color "#00000066"
+    }
+}
+
+// Kitty alone on a workspace floats (scripts/kitty-float.py), so it gets no ring there.
+// As soon as another window joins, it is tiled and the ring comes back.
+window-rule {
+    match app-id="^kitty$" is-floating=true
+    focus-ring { off; }
+    border { off; }
+}
+
+// Duplicate (scripts/display-menu.py): the wl-mirror window must not take focus, otherwise
+// typing, new windows, OSD and notifications go to the second screen behind the mirror.
+window-rule {
+    match app-id=r#"^at\.yrlf\.wl_mirror$"#
+    open-focused false
+}
+
+// scrcpy (phone mirror): tiled, opens at the width scrcpy asks for; scripts/scrcpy-fit.py then
+// fits it to the phone's picture (column width in portrait, floating in landscape).
+// No ring, so nothing is drawn around the video.
+window-rule {
+    match app-id="^scrcpy$"
+    default-column-width {}
+    focus-ring { off; }
+    border { off; }
+}
+
+// Spotify uses the default width, but can't get narrower than 800 px.
+window-rule {
+    match app-id="^spotify$"
+    // Spotify (CEF) draws an opaque window, so niri fades the whole window; blur behind like kitty
+    opacity 0.85
+    draw-border-with-background false
+    background-effect {
+        blur true
+    }
+}
+
+// Discord can't get narrower than 940 px (half width is 753), so it opens at 2/3 width.
+window-rule {
+    match app-id="^discord$"
+    default-column-width { proportion 0.66667; }
+}
+
+// Light shadow for the quickshell bar.
+layer-rule {
+    match namespace="^quickshell-bar$"
+    shadow {
+        on
+        softness 40
+        spread 6
+        offset x=0 y=10
+        color "#00000066"
+    }
+}
+
+// TeStInG blur bar experiment (TeStInG/blur-bar): blur behind the test bar only.
+layer-rule {
+    match namespace="^quickshell-test-blurbar$"
+    geometry-corner-radius 8
+    background-effect {
+        blur true
+    }
+}
+
+// Notification pill (quickshell/NotificationWindow.qml): the input surface is fixed and larger
+// than the box, so blur comes from a separate input-less surface exactly the size of the box.
+// No shadow.
+layer-rule {
+    match namespace="^quickshell-notifications-bg$"
+    geometry-corner-radius 8
+    background-effect {
+        blur true
+    }
+}

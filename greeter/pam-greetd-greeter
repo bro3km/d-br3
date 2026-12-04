@@ -1,0 +1,8 @@
+#%PAM-1.0
+# Written by d-br3 greeter/setup.sh. Only for the greeter user that runs the login screen.
+# Without this file greetd falls back to /etc/pam.d/greetd, whose Howdy jump makes
+# pam_setcred return IGNORE for the greeter, so greetd fails and the login never shows.
+auth       required     pam_permit.so
+account    required     pam_permit.so
+password   required     pam_deny.so
+session    include      login

@@ -1,0 +1,17 @@
+// Add lines like this to spawn processes at startup.
+// Note that running niri as a session supports xdg-desktop-autostart,
+// which may be more convenient to use.
+// See the binds section below for more spawn examples.
+
+// To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
+// Wallpaper: the image chosen in the wallpaper picker (Ctrl+Super+T), remembered as a symlink.
+// One line with qs, as separate spawns start in no fixed order: swaybg has to run before qs can
+// change the wallpaper (random on startup), or a second swaybg stays. ( &) keeps it from being qs's child.
+spawn-sh-at-startup "(swaybg -m fill -i ~/.local/state/quickshell/wallpaper &); exec qs"
+spawn-sh-at-startup "python3 ~/.config/niri/scripts/kitty-float.py"
+// scrcpy fits its window to the phone's picture (tiled in portrait, floating in landscape)
+spawn-sh-at-startup "python3 ~/.config/niri/scripts/scrcpy-fit.py"
+// Bluetooth pairing agent: asks with a notification before pairing (code confirmation)
+spawn-sh-at-startup "python3 ~/.config/quickshell/scripts/bt-agent.py"
+// Lock before suspend: not started here but by systemd (systemd/user/swayidle-lock.service),
+// so it is restarted after a crash and never runs twice.

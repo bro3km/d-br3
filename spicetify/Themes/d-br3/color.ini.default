@@ -1,0 +1,19 @@
+[d-br3]
+text               = ffffff
+subtext            = 808080
+main               = 000000
+main-elevated      = 1a1a1a
+highlight          = 1a1a1a
+highlight-elevated = 262626
+sidebar            = 000000
+player             = 000000
+card               = 1a1a1a
+shadow             = 000000
+selected-row       = ffffff
+button             = 33a1fb
+button-active      = 66bbfc
+button-disabled    = 4d4d4d
+tab-active         = 33a1fb
+notification       = 1a1a1a
+notification-error = ff7b63
+misc               = 1a1a1a

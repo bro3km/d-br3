@@ -1,0 +1,20 @@
+# Lock before suspend (lid closed, Super+Shift+L, power menu), so waking up shows the lock screen.
+# Started with the d-br3 session by the drop-ins hyprland-session.target.d/swayidle-lock.conf and
+# niri.service.d/swayidle-lock.conf, stopped with it, restarted if swayidle crashes.
+# Not called swayidle.service, so a unit shipped by a package later is not silently replaced.
+[Unit]
+Description=Lock the screen before suspend (swayidle)
+PartOf=graphical-session.target
+After=graphical-session.target
+# Never give up after repeated crashes (no lock before suspend until the next login otherwise);
+# RestartSec keeps it from looping hot.
+StartLimitIntervalSec=0
+
+[Service]
+# swayidle runs the command with sh -c; the quotes keep the path one word
+ExecStart=/usr/bin/swayidle -w before-sleep "'%h/.config/quickshell/lock/lock.sh' --wait"
+Restart=on-failure
+RestartSec=3
+# Only stop swayidle itself: lock.sh may be running for a suspend, and a qs it started again
+# (setsid -f qs) lives in this unit's cgroup and must survive a restart of swayidle.
+KillMode=process
