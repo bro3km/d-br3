@@ -17,7 +17,7 @@ LINKS=(fuzzel kitty niri nvim quickshell gtk-3.0/settings.ini gtk-4.0/settings.i
 NM_APPLET_HIDE="$CONFIG/autostart/nm-applet.desktop"
 NM_APPLET_MARKER="# d-br3: the bar has its own network indicator"
 
-PACKAGES=(niri quickshell xwayland-satellite kitty fuzzel swaybg swayidle
+PACKAGES=(niri quickshell xwayland-satellite kitty fuzzel awww swayidle
     wl-mirror brightnessctl playerctl)
 
 YES=0

@@ -73,6 +73,8 @@ Rectangle {
             width: parent.width
             anchors.verticalCenter: undefined
             text: root.player?.trackTitle || "Unknown title"
+            // Player data comes from any MPRIS app: never as rich text
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             font.pixelSize: 13
             font.weight: Font.Bold
@@ -81,6 +83,7 @@ Rectangle {
             width: parent.width
             anchors.verticalCenter: undefined
             text: Media.artists(root.player) || root.player?.identity || ""
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             color: Theme.dimmed
             font.pixelSize: 10

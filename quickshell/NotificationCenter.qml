@@ -17,7 +17,12 @@ Scope {
     readonly property bool open: service.centerOpen && service.centerOutput === (screen?.name ?? "")
 
     LazyLoader {
-        active: root.open
+        id: loader
+
+        // Stays loaded until the fold-back animation has ended (Reveal)
+        property bool keep: false
+
+        active: root.open || keep
 
         PanelWindow {
             screen: root.screen
@@ -40,23 +45,24 @@ Scope {
                 Keys.onEscapePressed: root.service.centerOpen = false
             }
 
-            Rectangle {
+            Reveal {
+                id: reveal
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.topMargin: Theme.barHeight + 6
                 anchors.rightMargin: 6
+                open: root.open
+                onAliveChanged: loader.keep = alive
+            }
+
+            Rectangle {
+                parent: reveal.holder
                 width: Theme.ps(400)
                 height: content.implicitHeight + Theme.ps(32)
                 radius: Theme.radius
                 color: "#000000"
                 clip: true
 
-                opacity: 0
-                scale: 0.96
-                transformOrigin: Item.TopRight
-                Component.onCompleted: { opacity = 1; scale = 1 }
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                 Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                 // Swallow clicks so they don't close the panel

@@ -63,6 +63,8 @@ Item {
         case "battery": return chg ? [{ d: `M${bx + 6} 4.5 ${bx + 0.5} 12.8H${bx + 5}l-1 6.7 5.5-8.3H${bx + 5}z`, m: "fill" }] : [];
         case "power": return [{ d: "M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0", m: "on" }];
         case "sleep": return [{ d: "M20 12.5A9 9 0 1 1 11.5 4a6 6 0 0 0 8.5 8.5z", m: "on" }];
+        // Stay awake (StayAwake.qml): cup with steam
+        case "coffee": return [{ d: "M6 2v2M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1", m: "on" }];
         case "restart":
         case "refresh": return [{ d: "M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5", m: "on" }];
         case "lock": return [{ d: "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4", m: "on" }];
@@ -111,6 +113,8 @@ Item {
         case "tools": return [{ d: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z", m: "on" }];
         case "window": return [{ d: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18", m: "on" }];
         case "column": return [{ d: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 4v16", m: "on" }];
+        // Tiling layout: one window left, the right half split again
+        case "layout": return [{ d: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM13 4v16M13 12h8", m: "on" }];
         case "workspace": return [{ d: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", m: "on" }];
         case "app": return [{ d: "M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10", m: "on" }];
         }

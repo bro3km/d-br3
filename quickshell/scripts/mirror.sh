@@ -23,5 +23,6 @@ code=$?
 msg=$(grep '^ERROR:' <<<"$err" | tail -n 1)
 msg=${msg#ERROR:}
 msg=${msg# }
+msg=${msg:0:300}
 notify-send -a "Phone" -- "Mirror failed" "$(esc "${msg:-scrcpy exited with code $code}")"
 exit "$code"

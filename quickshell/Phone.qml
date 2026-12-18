@@ -117,7 +117,7 @@ Singleton {
 
     // Stops kdeconnectd, the pairing stays
     function quit() {
-        Quickshell.execDetached(["busctl", "--user", "--auto-start=no", "call", "org.kde.kdeconnect",
+        Quickshell.execDetached(["busctl", "--user", "--auto-start=no", "--", "call", "org.kde.kdeconnect",
             "/MainApplication", "org.qtproject.Qt.QCoreApplication", "quit"]);
     }
 

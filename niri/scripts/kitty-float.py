@@ -4,7 +4,7 @@
 # it floats again.
 # The window list is kept from the event stream itself, and the windows are only
 # checked when a window opens, closes, moves or (un)floats, not on every title change.
-import errno, fcntl, json, os, socket, subprocess, sys, time
+import errno, fcntl, json, os, signal, socket, subprocess, sys, time
 
 APP_ID = "kitty"
 WIDTH, HEIGHT = "78%", "82%"
@@ -13,7 +13,10 @@ GONE_AFTER = 3  # refused connects in a row before a left-behind socket counts a
 
 
 def niri(*args):
-    subprocess.run(["niri", "msg", "action", *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        subprocess.run(["niri", "msg", "action", *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass  # niri binary gone: the event stream ends too and main() winds down
 
 
 def key(w):
@@ -95,6 +98,13 @@ def main():
         sys.exit(0)
     # One lock per niri instance, so a new session doesn't wait for the old one to exit
     single_instance(f"kitty-float-niri-{name}.lock")
+    # Signals end us cleanly (exit 0, no traceback); run() takes the child along
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, lambda *_: sys.exit(0))
+    run(sock)
+
+
+def run(sock):
     refused = 0
     while True:
         wins = {}
@@ -103,28 +113,13 @@ def main():
             proc = subprocess.Popen(["niri", "msg", "--json", "event-stream"], stdout=subprocess.PIPE, text=True)
         except OSError:
             sys.exit(0)  # no niri binary: nothing to do
-        for line in proc.stdout:
-            # Cheap prefix check, so other events aren't parsed at all
-            if line.startswith('{"WindowFocusChanged'):
-                focused = json.loads(line)["WindowFocusChanged"]["id"]
-                continue
-            if line.startswith('{"WindowsChanged'):
-                wins = {w["id"]: w for w in json.loads(line)["WindowsChanged"]["windows"]}
-                focused = next((w["id"] for w in wins.values() if w["is_focused"]), focused)
-            elif line.startswith('{"WindowOpenedOrChanged'):
-                w = json.loads(line)["WindowOpenedOrChanged"]["window"]
-                old = wins.get(w["id"])
-                wins[w["id"]] = w
-                if w["is_focused"]:
-                    focused = w["id"]
-                if old is not None and key(old) == key(w):
-                    continue
-            elif line.startswith('{"WindowClosed'):
-                if wins.pop(json.loads(line)["WindowClosed"]["id"], None) is None:
-                    continue
-            else:
-                continue
-            update(wins, focused)
+        try:
+            stream(proc, wins, focused)
+        except BaseException:
+            # A signal (SystemExit) or a crash: don't leave the child behind
+            proc.terminate()
+            proc.wait()
+            raise
         proc.wait()
         # Our niri is gone for good (a new one starts its own instance): its socket file is
         # removed, or left behind by a crash with nobody listening. Only a few refusals in a row
@@ -134,6 +129,32 @@ def main():
         if (err and not os.path.exists(sock)) or refused >= GONE_AFTER:
             sys.exit(0)
         time.sleep(1)  # the stream broke -> reconnect
+
+
+def stream(proc, wins, focused):
+    """Follow the event stream until it ends."""
+    for line in proc.stdout:
+        # Cheap prefix check, so other events aren't parsed at all
+        if line.startswith('{"WindowFocusChanged'):
+            focused = json.loads(line)["WindowFocusChanged"]["id"]
+            continue
+        if line.startswith('{"WindowsChanged'):
+            wins = {w["id"]: w for w in json.loads(line)["WindowsChanged"]["windows"]}
+            focused = next((w["id"] for w in wins.values() if w["is_focused"]), focused)
+        elif line.startswith('{"WindowOpenedOrChanged'):
+            w = json.loads(line)["WindowOpenedOrChanged"]["window"]
+            old = wins.get(w["id"])
+            wins[w["id"]] = w
+            if w["is_focused"]:
+                focused = w["id"]
+            if old is not None and key(old) == key(w):
+                continue
+        elif line.startswith('{"WindowClosed'):
+            if wins.pop(json.loads(line)["WindowClosed"]["id"], None) is None:
+                continue
+        else:
+            continue
+        update(wins, focused)
 
 
 if __name__ == "__main__":

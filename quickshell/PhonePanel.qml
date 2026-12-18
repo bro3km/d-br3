@@ -18,6 +18,9 @@ Scope {
     property var screen
     // "" (closed), "compact" or "full"
     property string mode: ""
+    // Last open mode, so the panel keeps its look while it folds back (Reveal)
+    property string shownMode: ""
+    onModeChanged: if (mode !== "") shownMode = mode
     property bool menuOpen: false
     // Right edge of the phone button in bar coordinates, panel and menu are aligned to it
     property real anchorX: 0
@@ -81,9 +84,16 @@ Scope {
 
     // ------------------------------------------------ Menu
     LazyLoader {
-        active: root.menuOpen
+        id: menuLoader
+
+        // Stays loaded until the fold-back animation has ended (Reveal)
+        property bool keep: false
+
+        active: root.menuOpen || keep
 
         PanelWindow {
+            id: menuWindow
+
             screen: root.screen
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
@@ -105,20 +115,20 @@ Scope {
                 Keys.onEscapePressed: root.menuOpen = false
             }
 
-            Rectangle {
-                x: Math.max(6, Math.min(parent.width - width - 6, root.anchorX - width))
+            Reveal {
+                id: menuReveal
+                x: Math.max(6, Math.min(menuWindow.width - width - 6, root.anchorX - width))
                 y: Theme.barHeight + 6
+                open: root.menuOpen
+                onAliveChanged: menuLoader.keep = alive
+            }
+
+            Rectangle {
+                parent: menuReveal.holder
                 width: Theme.ps(170)
                 height: menuList.implicitHeight + 6
                 radius: Theme.radius
                 color: Theme.surface
-
-                opacity: 0
-                scale: 0.96
-                transformOrigin: Item.TopRight
-                Component.onCompleted: { opacity = 1; scale = 1 }
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                 // Swallow clicks so they don't close the menu
                 MouseArea {
@@ -170,7 +180,12 @@ Scope {
 
     // ------------------------------------------------ Panel
     LazyLoader {
-        active: root.mode !== ""
+        id: panelLoader
+
+        // Stays loaded until the fold-back animation has ended (Reveal)
+        property bool keep: false
+
+        active: root.mode !== "" || keep
 
         PanelWindow {
             id: panelWindow
@@ -204,17 +219,17 @@ Scope {
             }
 
             // No background of its own: the phone and the full card float side by side
-            Row {
-                x: Math.max(6, Math.min(parent.width - width - 6, root.anchorX - width))
+            Reveal {
+                id: panelReveal
+                x: Math.max(6, Math.min(panelWindow.width - width - 6, root.anchorX - width))
                 y: Theme.barHeight + 6
-                spacing: root.px(8)
+                open: root.mode !== ""
+                onAliveChanged: panelLoader.keep = alive
+            }
 
-                opacity: 0
-                scale: 0.96
-                transformOrigin: Item.TopRight
-                Component.onCompleted: { opacity = 1; scale = 1 }
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Row {
+                parent: panelReveal.holder
+                spacing: root.px(8)
 
                 // ---------------- Phone
                 Item {
@@ -437,7 +452,7 @@ Scope {
 
                 // ---------------- Actions and notifications
                 Rectangle {
-                    visible: root.mode === "full"
+                    visible: root.shownMode === "full"
                     width: root.px(262)
                     height: full.implicitHeight + 2 * root.px(10)
                     radius: Theme.radius

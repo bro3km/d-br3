@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Connects to a Wi-Fi that needs a username and a password (WPA-Enterprise / 802.1X,
 # e.g. eduroam or a company network). Uses PEAP + MSCHAPv2, the most common setup.
-# The server certificate is checked against the system CAs, and against the domain if given.
-# Usage: wifi-eap.sh <ssid> <username> [domain]   (the password comes on stdin, so it never
+# The server certificate is checked against the system CAs and the domain (required).
+# Usage: wifi-eap.sh <ssid> <username> <domain>   (the password comes on stdin, so it never
 # shows up in the process list)
 set -uo pipefail
 
@@ -27,8 +27,13 @@ fail() {
     exit 1
 }
 
-check=(802-1x.system-ca-certs yes)
-[ -n "$domain" ] && check+=(802-1x.domain-suffix-match "$domain")
+# Without the domain any certificate from a system CA would pass, so it is required
+# (spaces around it removed, only spaces count as none)
+domain=${domain#"${domain%%[![:space:]]*}"}
+domain=${domain%"${domain##*[![:space:]]}"}
+[ -n "$domain" ] ||
+    fail "A domain is required to check the server certificate (e.g. from your IT or the network's setup page)."
+check=(802-1x.system-ca-certs yes 802-1x.domain-suffix-match "$domain")
 
 out=$(nmcli connection add type wifi con-name "$ssid" ssid "$ssid" \
     wifi-sec.key-mgmt wpa-eap \
@@ -44,6 +49,3 @@ printf 'set 802-1x.password %s\nsave persistent\nquit\n' "$pass" |
 
 out=$(nmcli --wait 45 connection up uuid "$uuid" 2>&1) ||
     fail "Wrong username or password, or the server certificate is not trusted (private CA)? Some networks also need other settings (e.g. TTLS or a certificate): run nm-connection-editor."
-[ -n "$domain" ] ||
-    notify-send -a "Wi-Fi" "Connected to $(esc "$ssid")" \
-        "Only the certificate authority was checked, not the server name. Enter the domain (e.g. from your IT) to check it as well."

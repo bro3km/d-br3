@@ -16,6 +16,8 @@ Scope {
     property SystemTrayItem owner: null
     // A destroyed tray item resets the typed property to null
     onOwnerChanged: if (!owner) close()
+    // Owner of the menu still on screen (also while it folds back)
+    property SystemTrayItem shownOwner: null
     // Right edge of the tray icon in bar coordinates, the card is aligned to it
     property real anchorX: 0
     // Opened submenus, the last one is shown
@@ -24,14 +26,14 @@ Scope {
     function show(menu, x, owner) {
         stack = [];
         anchorX = x;
+        root.shownOwner = owner;
         root.owner = owner;
         root.menu = menu;
     }
 
+    // menu, stack and shownOwner stay while the menu folds back (Reveal), show() resets them
     function close() {
-        menu = null;
         owner = null;
-        stack = [];
     }
 
     // DBus menus mark mnemonics with "_" ("__" is a literal underscore)
@@ -49,9 +51,16 @@ Scope {
     }
 
     LazyLoader {
-        active: root.owner !== null
+        id: loader
+
+        // Stays loaded until the fold-back animation has ended (Reveal)
+        property bool keep: false
+
+        active: root.owner !== null || keep
 
         PanelWindow {
+            id: win
+
             screen: root.screen
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
@@ -78,23 +87,22 @@ Scope {
                 menu: root.stack.length > 0 ? root.stack[root.stack.length - 1] : root.menu
             }
 
+            Reveal {
+                id: reveal
+                x: Math.max(6, Math.min(win.width - width - 6, root.anchorX - width))
+                y: Theme.barHeight + 6
+                open: root.owner !== null
+                onAliveChanged: loader.keep = alive
+            }
+
             Rectangle {
                 id: card
-                x: Math.max(6, Math.min(parent.width - width - 6, root.anchorX - width))
-                y: Theme.barHeight + 6
+                parent: reveal.holder
                 width: Theme.ps(260)
                 // Limited to the space below the bar, longer menus scroll (the back row stays fixed)
-                height: Math.min(backRow.height + list.implicitHeight + 10, parent.height - y - 6)
+                height: Math.min(backRow.height + list.implicitHeight + 10, win.height - reveal.y - 6)
                 radius: Theme.radius
                 color: "#000000"
-
-                opacity: 0
-                scale: 0.96
-                // Grow from the corner next to the tray icon (left edge when the card is clamped there)
-                transformOrigin: root.anchorX - width < 6 ? Item.TopLeft : Item.TopRight
-                Component.onCompleted: { opacity = 1; scale = 1 }
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                 // Swallow clicks so they don't close the menu
                 MouseArea {
@@ -256,7 +264,7 @@ Scope {
                         }
 
                         Item {
-                            visible: root.stack.length === 0 && root.owner !== null
+                            visible: root.stack.length === 0 && root.shownOwner !== null
                             width: list.width
                             height: Theme.ps(34)
 
@@ -268,7 +276,7 @@ Scope {
                                 Label {
                                     anchors.left: parent.left
                                     anchors.leftMargin: Theme.ps(10)
-                                    text: TrayPins.isPinned(root.owner?.id) ? "Unpin" : "Pin"
+                                    text: TrayPins.isPinned(root.shownOwner?.id) ? "Unpin" : "Pin"
                                 }
 
                                 MouseArea {
@@ -276,8 +284,8 @@ Scope {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     onClicked: {
-                                        if (root.owner)
-                                            TrayPins.toggle(root.owner.id);
+                                        if (root.shownOwner)
+                                            TrayPins.toggle(root.shownOwner.id);
                                         root.close();
                                     }
                                 }

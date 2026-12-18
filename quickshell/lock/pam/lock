@@ -1,1 +1,12 @@
-auth required pam_unix.so
+# Password for the lock screen. After 5 wrong passwords (within 15 min) no password is checked
+# for 60 s; a right one resets the count. Face unlock (pam/face) is a separate stack, it neither
+# counts nor resets. root is never locked (no even_deny_root).
+# The lock screen runs as the user, and /run/faillock belongs to root, so the counts are kept in
+# the user's runtime dir (0700, gone after a reboot). dir= must be an absolute path (no variables):
+# uid 1000 is fixed here.
+# requisite: while locked, stop right away, so further tries neither count nor extend the 60 s
+auth requisite pam_faillock.so preauth dir=/run/user/1000 deny=5 unlock_time=60
+auth [success=1 default=bad] pam_unix.so
+auth [default=die] pam_faillock.so authfail dir=/run/user/1000 deny=5 unlock_time=60
+# optional: if the count can't be reset, the right password still unlocks
+auth optional pam_faillock.so authsucc dir=/run/user/1000 deny=5 unlock_time=60

@@ -4,10 +4,9 @@
 // See the binds section below for more spawn examples.
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
-// Wallpaper: the image chosen in the wallpaper picker (Ctrl+Super+T), remembered as a symlink.
-// One line with qs, as separate spawns start in no fixed order: swaybg has to run before qs can
-// change the wallpaper (random on startup), or a second swaybg stays. ( &) keeps it from being qs's child.
-spawn-sh-at-startup "(swaybg -m fill -i ~/.local/state/quickshell/wallpaper &); exec qs"
+// Wallpaper: awww-daemon shows the last image again (its cache); qs changes it with awww img.
+// One line with qs: ( &) keeps awww-daemon from being qs's child, Wallpaper.qml waits until it answers.
+spawn-sh-at-startup "(awww-daemon &); exec qs"
 spawn-sh-at-startup "python3 ~/.config/niri/scripts/kitty-float.py"
 // scrcpy fits its window to the phone's picture (tiled in portrait, floating in landscape)
 spawn-sh-at-startup "python3 ~/.config/niri/scripts/scrcpy-fit.py"

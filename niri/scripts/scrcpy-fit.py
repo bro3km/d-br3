@@ -16,7 +16,7 @@ GAPS = 10  # same as gaps in layout.kdl
 BAR_HEIGHT = 33
 TIMEOUT = 5  # seconds for each niri msg / adb call
 STALE = 25  # seconds without a line (keep-alive every 10 s) before adb counts as hung
-SERIAL_RE = re.compile(r"[A-Za-z0-9._:][A-Za-z0-9._:-]*")
+SERIAL_RE = re.compile(r"[A-Za-z0-9._][A-Za-z0-9._:-]*")
 SIZE_RE = re.compile(rb"cur=([0-9]{1,5})x([0-9]{1,5})")
 # Runs on the phone. A constant: nothing from outside goes into it.
 REMOTE = (
@@ -93,6 +93,8 @@ def resolve_serial(pid):
             return valid_serial(a[2:])
         if a.startswith("--tcpip="):
             addr = a[len("--tcpip="):].lstrip("+")
+            if not addr:
+                return None
             return valid_serial(addr if ":" in addr else addr + ":5555")
         if a in ("-d", "--select-usb"):
             select = ["-d"]

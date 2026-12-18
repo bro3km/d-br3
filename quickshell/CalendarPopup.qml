@@ -35,7 +35,12 @@ Scope {
     }
 
     LazyLoader {
-        active: root.open
+        id: loader
+
+        // Stays loaded until the fold-back animation has ended (Reveal)
+        property bool keep: false
+
+        active: root.open || keep
 
         PanelWindow {
             id: win
@@ -127,23 +132,24 @@ Scope {
                 Keys.onEscapePressed: root.open = false
             }
 
-            Rectangle {
-                id: panel
+            Reveal {
+                id: reveal
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.topMargin: Theme.barHeight + 6
+                open: root.open
+                onAliveChanged: loader.keep = alive
+            }
+
+            Rectangle {
+                id: panel
+                parent: reveal.holder
                 width: Theme.ps(550)
                 height: content.implicitHeight + 30
                 radius: Theme.radius
                 color: "#000000"
                 clip: true
 
-                opacity: 0
-                scale: 0.96
-                transformOrigin: Item.Top
-                Component.onCompleted: { opacity = 1; scale = 1 }
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                 Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                 // Swallow clicks so they don't close the calendar

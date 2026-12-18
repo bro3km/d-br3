@@ -23,12 +23,12 @@ Pill {
     Rectangle {
         parent: root
         z: -1
-        x: root.padding + bell.width + 3
+        x: root.padding + bell.width + 3 + (cup.visible ? root.rowSpacing + cup.width : 0)
         width: root.width - x
         height: root.height
         radius: height / 2
         color: Theme.hover
-        opacity: root.hovered && !bell.hovered ? 1 : 0
+        opacity: root.hovered && !bell.hovered && !cup.hovered ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 150 } }
     }
 
@@ -39,6 +39,12 @@ Pill {
         unread: root.unread
         reach: root.padding
         onClicked: root.bellClicked()
+    }
+
+    // Stay-awake cup (only while on), own click area: switches it off
+    StayAwakeIcon {
+        id: cup
+        anchors.verticalCenter: parent.verticalCenter
     }
 
     // --- Network ---

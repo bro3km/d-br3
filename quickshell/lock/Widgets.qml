@@ -140,6 +140,8 @@ Item {
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         maximumLineCount: 2
                         text: media.player?.trackTitle ?? ""
+                        // Player data comes from any MPRIS app: never as rich text
+                        textFormat: Text.PlainText
                         color: LockTheme.fg; font.pixelSize: 14; font.weight: Font.Medium
                     }
                     Txt {
@@ -147,6 +149,7 @@ Item {
                         Layout.topMargin: 2
                         visible: text !== ""
                         text: Media.artists(media.player)
+                        textFormat: Text.PlainText
                         color: LockTheme.fg2; font.pixelSize: 12
                     }
                     // Left-aligned under title and artist

@@ -49,7 +49,7 @@ Scope {
 
     readonly property var icons: ({
         "Bar": "bar", "Shell": "shell", "System": "system", "Tools": "tools",
-        "Media": "music", "Window": "window", "Column": "column", "Workspace": "workspace",
+        "Media": "music", "Window": "window", "Column": "column", "Layout": "layout", "Workspace": "workspace",
         "Session": "power", "App": "app"
     })
 
@@ -145,14 +145,20 @@ Scope {
     }
 
     LazyLoader {
-        active: root.open
+        id: loader
+
+        // Stays loaded until the fold-back animation has ended (Reveal)
+        property bool keep: false
+
+        active: root.open || keep
 
         PanelWindow {
             id: win
 
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
-            color: Qt.rgba(0, 0, 0, 0.45)
+            // The dimming fades with the unfold
+            color: Qt.rgba(0, 0, 0, 0.45 * reveal.progress)
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             WlrLayershell.namespace: "quickshell-keybinds"
@@ -189,20 +195,23 @@ Scope {
                 onClicked: root.open = false
             }
 
+            // Centred by its full size, so the top edge stays put while it unfolds
+            Reveal {
+                id: reveal
+                x: (win.width - fullWidth) / 2
+                y: (win.height - fullHeight) / 2
+                open: root.open
+                onAliveChanged: loader.keep = alive
+            }
+
             Rectangle {
                 id: card
-                anchors.centerIn: parent
-                width: Math.min(parent.width - Theme.ps(80), Theme.ps(1500))
+                parent: reveal.holder
+                width: Math.min(win.width - Theme.ps(80), Theme.ps(1500))
                 // As tall as the content, scrolls only on small screens
-                height: Math.min(parent.height - Theme.ps(80), header.height + cols.height + Theme.ps(62))
+                height: Math.min(win.height - Theme.ps(80), header.height + cols.height + Theme.ps(62))
                 radius: Theme.radius
                 color: Theme.surface
-
-                opacity: 0
-                scale: 0.97
-                Component.onCompleted: { opacity = 1; scale = 1 }
-                Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
                 MouseArea { anchors.fill: parent }
 

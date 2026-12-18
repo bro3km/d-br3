@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,7 @@ SERVICE = "d-br3-gcal"
 MAX_CALENDARS = 10
 MAX_BYTES = 10 * 1024 * 1024
 TIMEOUT = 15
+TOTAL_TIMEOUT = 120  # seconds for the whole run, all calendars together
 MAX_EVENTS = 20000
 MAX_TEXT = 500
 CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "quickshell")
@@ -239,6 +241,8 @@ def build_rule(value, dtstart):
     for part in value.strip().split(";"):
         key, _, val = part.partition("=")
         key = key.upper()
+        if key == "INTERVAL" and not (val.isascii() and val.isdigit() and int(val) >= 1):
+            raise ValueError("bad interval")
         if key == "FREQ" and val.upper() in ("SECONDLY", "MINUTELY"):
             raise ValueError("frequency too high")
         if key == "UNTIL":
@@ -406,6 +410,10 @@ def run(back, ahead):
     return result, 1 if result["error"] else 0
 
 
+class Deadline(BaseException):
+    """Raised by the alarm; a BaseException so the broad except Exception clauses don't eat it."""
+
+
 def main():
     ap = argparse.ArgumentParser(description="Google Calendar events as JSON for the calendar popup.")
     ap.add_argument("--back", type=int, default=1, choices=range(0, 25), metavar="MONTHS",
@@ -413,10 +421,23 @@ def main():
     ap.add_argument("--ahead", type=int, default=6, choices=range(0, 37), metavar="MONTHS",
                     help="months after the current one (default 6)")
     args = ap.parse_args()
+
+    def on_alarm(signum, frame):
+        raise Deadline
+
+    signal.signal(signal.SIGALRM, on_alarm)
+    signal.alarm(TOTAL_TIMEOUT)
     try:
         result, code = run(args.back, args.ahead)
+        signal.alarm(0)
+    except Deadline:
+        # The old cache stays: write_cache replaces it atomically or not at all
+        result = read_cache()
+        result.update(configured=True, error="Zeitüberschreitung")
+        code = 1
     except Exception as e:
         # No traceback: messages of unexpected errors could contain the address
+        signal.alarm(0)
         result = read_cache()
         result.update(configured=True, error="interner Fehler (%s)" % type(e).__name__)
         code = 1

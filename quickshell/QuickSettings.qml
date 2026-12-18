@@ -9,8 +9,8 @@ import QtQuick
 import QtQuick.Layouts
 
 // Quick settings, opens below the status pill on the right of the bar. Layout like the
-// br3-dots control center: music, quick buttons, thin sliders, footer with battery, lock
-// and power. Wi-Fi, Bluetooth, the power mode and VPN have their own page (click the button;
+// br3-dots control center: music, quick buttons, thin sliders, footer with battery, stay
+// awake and power. Wi-Fi, Bluetooth, the power mode and VPN have their own page (click the button;
 // right click = on/off, for the power mode: power saver on/off).
 Scope {
     id: root
@@ -20,7 +20,14 @@ Scope {
     // Shown page: "main", "wifi", "bluetooth", "power" or "vpn"
     property string page: "main"
 
-    onOpenChanged: if (!open) { page = "main"; pskNetwork = null }
+    // Back to the main page only after the fold-back animation (Reveal, 150 ms), so the content stays
+    onOpenChanged: if (open) resetTimer.stop(); else resetTimer.restart()
+
+    Timer {
+        id: resetTimer
+        interval: 160
+        onTriggered: { root.page = "main"; root.pskNetwork = null }
+    }
 
     // Scan for networks/devices only while their page is open
     onPageChanged: {
@@ -54,7 +61,7 @@ Scope {
 
     // WPA-Enterprise (username + password, e.g. eduroam): Quickshell can only send a
     // single password, so a script sets the network up through nmcli
-    // domain (optional) lets the script check the server certificate's name
+    // domain (required) lets the script check the server certificate's name
     function connectEap(ssid, user, password, domain) {
         if (eapProc.running) return;
         eapProc.password = password;
@@ -214,7 +221,12 @@ Scope {
     }
 
     LazyLoader {
-        active: root.open
+        id: loader
+
+        // Stays loaded until the fold-back animation has ended (Reveal)
+        property bool keep: false
+
+        active: root.open || keep
 
         PanelWindow {
             screen: root.screen
@@ -237,23 +249,24 @@ Scope {
                 Keys.onEscapePressed: root.page === "main" ? root.open = false : root.page = "main"
             }
 
-            Rectangle {
+            Reveal {
+                id: reveal
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.topMargin: Theme.barHeight + 6
                 anchors.rightMargin: 6
+                open: root.open
+                onAliveChanged: loader.keep = alive
+            }
+
+            Rectangle {
+                parent: reveal.holder
                 width: Theme.ps(400)
                 height: content.implicitHeight + 27
                 radius: Theme.radius
                 color: "#000000"
                 clip: true
 
-                opacity: 0
-                scale: 0.96
-                transformOrigin: Item.TopRight
-                Component.onCompleted: { opacity = 1; scale = 1 }
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                 Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                 // Swallow clicks so they don't close the menu
@@ -382,7 +395,7 @@ Scope {
                             }
                         }
 
-                        // Footer: battery, lock, power
+                        // Footer: battery, stay awake, power
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 2
@@ -425,12 +438,16 @@ Scope {
 
                             Item { Layout.fillWidth: true }
 
+                            // Stay awake on/off (StayAwake.qml): no idle lock, screens stay on.
+                            // On = accent colour, like the quick buttons
                             RoundButton {
-                                icon: "lock"
-                                onClicked: {
-                                    root.open = false;
-                                    Quickshell.execDetached([Quickshell.shellDir + "/lock/lock.sh"]);
-                                }
+                                id: stayAwake
+                                icon: "coffee"
+                                tint: StayAwake.on ? Theme.accent : Theme.foreground
+                                color: StayAwake.on
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, stayAwake.hovered ? 0.3 : 0.2)
+                                    : stayAwake.hovered ? Theme.hover : "transparent"
+                                onClicked: StayAwake.on = !StayAwake.on
                             }
                             RoundButton {
                                 icon: "power"
@@ -516,6 +533,11 @@ Scope {
                                             spacing: 7
 
                                             function submit() {
+                                                // The domain is required (wifi-eap.sh): without it, go there instead
+                                                if (net.enterprise && domain.text.trim() === "") {
+                                                    domain.forceActiveFocus();
+                                                    return;
+                                                }
                                                 if (net.enterprise)
                                                     root.connectEap(net.modelData.name, user.text, psk.text, domain.text.trim());
                                                 else
@@ -557,7 +579,7 @@ Scope {
                                                 }
                                             }
 
-                                            // Optional: checks the server certificate's name (e.g. eduroam: your uni's domain)
+                                            // Required: checks the server certificate's name (e.g. eduroam: your uni's domain)
                                             Rectangle {
                                                 visible: net.enterprise
                                                 Layout.fillWidth: true
@@ -587,7 +609,7 @@ Scope {
                                                     anchors.left: parent.left
                                                     anchors.leftMargin: Theme.ps(14)
                                                     visible: domain.text === ""
-                                                    text: "Domain (server check, optional)"
+                                                    text: "Domain (server check, required)"
                                                     color: Theme.dimmed
                                                 }
                                             }

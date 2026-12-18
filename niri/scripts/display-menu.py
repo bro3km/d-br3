@@ -20,6 +20,9 @@ SEPARATED = os.path.join(RUNTIME_DIR, "display-menu-separated.json")
 # While duplicating, the second screen is moved this far away in the layout. niri only lets
 # the pointer cross between screens that touch, so it can't slip onto the mirror anymore.
 FAR_AWAY = 10000
+# Workspace that was active on the second screen before duplicating ({"output": ..., "id": ...}).
+SAVED_WORKSPACE = os.path.join(RUNTIME_DIR, "display-menu-workspace.json")
+MIRROR_APP_ID = "at.yrlf.wl_mirror"
 TIMEOUT = 5  # seconds for niri msg, notify-send and pkill
 # fuzzel waits for the user, so it gets much longer. Without any limit a fuzzel that never
 # shows up (e.g. while the screen is locked) would keep this script around forever.
@@ -95,7 +98,7 @@ def read_saved(path=None):
     try:
         with open(path or SAVED_MODE) as f:
             data = json.load(f)
-    except (FileNotFoundError, ValueError):
+    except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
 
@@ -103,7 +106,7 @@ def read_saved(path=None):
 def clear_saved(path=None):
     try:
         os.remove(path or SAVED_MODE)
-    except FileNotFoundError:
+    except OSError:
         pass
 
 
@@ -179,8 +182,86 @@ def restore_resolution(external):
     output(external, "mode", mode)
 
 
+def niri_list(what):
+    """`niri msg --json <what>` as a list; None if niri hangs, fails or returns garbage."""
+    r = run(["niri", "msg", "--json", what], capture_output=True, text=True)
+    if r is None or r.returncode != 0:
+        return None
+    try:
+        data = json.loads(r.stdout)
+    except ValueError:
+        return None
+    return data if isinstance(data, list) and all(isinstance(i, dict) for i in data) else None
+
+
+def show_workspace(internal, external, ws_id):
+    """Activate workspace `ws_id` on the second screen, then focus the laptop again.
+    wl-mirror opens on the active workspace of the second screen. The index is resolved right
+    before switching: it is relative to the focused monitor and changes, the id doesn't."""
+    run(["niri", "msg", "action", "focus-monitor", external], stdout=subprocess.DEVNULL)
+    try:
+        workspaces = niri_list("workspaces") or []
+        ws = next((w for w in workspaces
+                   if w.get("id") == ws_id and w.get("output") == external), None)
+        if ws and isinstance(ws.get("idx"), int):
+            run(["niri", "msg", "action", "focus-workspace", str(ws["idx"])],
+                stdout=subprocess.DEVNULL)
+    finally:
+        run(["niri", "msg", "action", "focus-monitor", internal], stdout=subprocess.DEVNULL)
+
+
+def prepare_mirror_workspace(internal, external):
+    """Make an empty workspace active on the second screen, so the mirror gets it alone.
+    Otherwise it only becomes one more column next to the windows already there and, with
+    open-focused false, stays out of view. Remembers the previous workspace for leaving."""
+    workspaces = niri_list("workspaces")
+    windows = niri_list("windows")
+    if workspaces is None or windows is None:
+        return
+    # The old mirror may still be closing, so it doesn't count as occupying a workspace.
+    busy = {w.get("workspace_id") for w in windows if w.get("app_id") != MIRROR_APP_ID}
+    on_ext = [w for w in workspaces if w.get("output") == external]
+    active = next((w for w in on_ext if w.get("is_active")), None)
+    if not active:
+        return
+    if active["id"] not in busy and active.get("name") is None:
+        return  # already an empty one, e.g. duplicating twice in a row
+    empty = [w for w in on_ext if w.get("name") is None and w.get("id") not in busy
+             and isinstance(w.get("idx"), int)]
+    if not empty:
+        return
+    target = max(empty, key=lambda w: w["idx"])  # niri keeps an empty one at the end
+    saved = read_saved(SAVED_WORKSPACE)
+    # Keep the workspace from an earlier duplicate as long as it still exists there.
+    keep = bool(saved and saved.get("output") == external
+                and any(w.get("id") == saved.get("id") for w in on_ext))
+    if not keep:
+        try:
+            with open(SAVED_WORKSPACE, "w") as f:
+                json.dump({"output": external, "id": active["id"]}, f)
+        except OSError:
+            return
+    show_workspace(internal, external, target["id"])
+
+
+def restore_workspace(internal, external):
+    saved = read_saved(SAVED_WORKSPACE)
+    clear_saved(SAVED_WORKSPACE)
+    ws_id = saved.get("id") if saved else None
+    if not saved or saved.get("output") != external or not isinstance(ws_id, int):
+        return
+    workspaces = niri_list("workspaces")
+    if workspaces is None:
+        return
+    ws = next((w for w in workspaces
+               if w.get("id") == ws_id and w.get("output") == external), None)
+    if ws and not ws.get("is_active"):
+        show_workspace(internal, external, ws_id)
+
+
 def leave_duplicate(internal, external):
     stop_mirror()
+    restore_workspace(internal, external)
     restore_resolution(external)
     restore_positions(internal, external)
 
@@ -196,6 +277,7 @@ def main():
         if saved and saved.get("output"):
             restore_resolution(saved["output"])  # niri applies it once it is plugged in again
         clear_saved()
+        clear_saved(SAVED_WORKSPACE)
         restore_positions(internal, external)
         notify("Kein zweiter Bildschirm angeschlossen.")
         return
@@ -232,6 +314,7 @@ def main():
         match_resolution(internal, external)
         separate_screens(internal, external)
         stop_mirror()
+        prepare_mirror_workspace(internal, external)
         # fit: the whole laptop image is shown; if the aspect ratios differ (16:10 laptop on
         # a 16:9 screen), there are black bars at the sides. cover would fill the screen
         # but cut off the top bar and the bottom edge.

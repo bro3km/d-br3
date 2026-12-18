@@ -1,1 +1,4 @@
+# Face unlock for the lock screen (Howdy). Blocked as well while the password is locked
+# (pam/lock: 5 wrong passwords, 60 s), but face scans neither count nor reset that.
+auth requisite pam_faillock.so preauth dir=/run/user/1000 deny=5 unlock_time=60
 auth required pam_howdy.so

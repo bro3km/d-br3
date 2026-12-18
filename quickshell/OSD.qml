@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import QtQuick
 
 // On-screen display at the bottom: shows a bar when volume or brightness changes.
-// Volume comes from Pipewire, brightness from Brightness.qml.
+// Volume comes from Pipewire, brightness from Brightness.qml, keyboard backlight from KbdBacklight.qml.
 Scope {
     id: root
 
@@ -51,6 +51,24 @@ Scope {
         function onValueChanged() { root.show("brightness", Brightness.value) }
     }
 
+    // --- Keyboard backlight ---
+    Connections {
+        target: KbdBacklight
+        function onValueChanged() { root.show("kbd", KbdBacklight.value) }
+    }
+
+    // Stage name from the raw level; other maxima map by ratio (max 3: Low, Medium, High)
+    function kbdStage() {
+        const raw = KbdBacklight.raw;
+        const max = KbdBacklight.max;
+        if (raw <= 0)
+            return "Off";
+        if (max <= 1)
+            return "On";
+        const r = raw / max;
+        return r >= 1 ? "High" : r > 0.5 ? "Medium" : "Low";
+    }
+
     function show(k, v) {
         if (!ready)
             return;
@@ -76,6 +94,7 @@ Scope {
     readonly property string icon: kind === "mic" ? (micMuted ? "micOff" : "mic")
         : kind === "dnd" ? (dnd ? "bellOff" : "bell")
         : kind === "brightness" ? "brightness"
+        : kind === "kbd" ? "keyboard"
         : muted || value <= 0 ? "volMute"
         : "vol"
 
@@ -94,7 +113,10 @@ Scope {
             anchors.bottom: true
             margins.bottom: Theme.os(56)
             // Microphone and do not disturb: only the icon, so a circle in OSD height
-            implicitWidth: root.kind === "mic" || root.kind === "dnd" ? Theme.os(56) : Theme.os(320)
+            // Keyboard backlight: icon and stage name, fitted to the content
+            implicitWidth: root.kind === "mic" || root.kind === "dnd" ? Theme.os(56)
+                : root.kind === "kbd" ? Theme.os(20 + 22 + 14 + 20) + widest.implicitWidth
+                : Theme.os(320)
             implicitHeight: Theme.os(56)
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
@@ -125,11 +147,11 @@ Scope {
                     name: root.icon
                     level: Math.min(2, Math.floor(root.value * 3))
                     size: Theme.os(20)
-                    color: root.kind === "volume" && root.muted ? Theme.dimmed : Theme.foreground
+                    color: root.kind === "volume" && root.muted || root.kind === "kbd" && root.value <= 0 ? Theme.dimmed : Theme.foreground
                 }
 
                 Rectangle {
-                    visible: root.kind !== "dnd" && root.kind !== "mic"
+                    visible: root.kind !== "dnd" && root.kind !== "mic" && root.kind !== "kbd"
                     anchors.left: icon.right
                     anchors.leftMargin: Theme.os(14)
                     anchors.right: percent.left
@@ -151,12 +173,23 @@ Scope {
                 Label {
                     id: percent
                     visible: root.kind !== "dnd" && root.kind !== "mic"
-                    anchors.right: parent.right
+                    // Keyboard backlight: stage name right next to the icon, no bar
+                    anchors.left: root.kind === "kbd" ? icon.right : undefined
+                    anchors.leftMargin: Theme.os(14)
+                    anchors.right: root.kind === "kbd" ? undefined : parent.right
                     anchors.rightMargin: Theme.os(20)
-                    width: Theme.os(38)
+                    width: root.kind === "kbd" ? widest.implicitWidth : Theme.os(38)
                     font.pixelSize: Theme.os(14)
-                    horizontalAlignment: Text.AlignRight
-                    text: Math.round(root.value * 100) + "%"
+                    horizontalAlignment: root.kind === "kbd" ? Text.AlignLeft : Text.AlignRight
+                    text: root.kind === "kbd" ? root.kbdStage() : Math.round(root.value * 100) + "%"
+                }
+
+                // Width of the longest stage name, sizes the keyboard backlight pill
+                Label {
+                    id: widest
+                    visible: false
+                    text: "Medium"
+                    font.pixelSize: Theme.os(14)
                 }
             }
         }

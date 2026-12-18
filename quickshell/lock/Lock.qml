@@ -18,7 +18,7 @@ Scope {
     readonly property string flag: Quickshell.env("XDG_RUNTIME_DIR") + "/quickshell-locked"
     property bool busy: false
     property string error: ""
-    // Current wallpaper (the image swaybg is showing), looked up again on every lock
+    // Current wallpaper (image of the symlink), looked up again on every lock
     property string wallpaper: ""
     // Face unlock: "" (idle), "scanning", "failed", "stopped" (no scans left) or "ok" (recognized, unlocking)
     property string face: ""
@@ -80,10 +80,10 @@ Scope {
         function isLocked(): bool { return sessionLock.secure }
     }
 
-    // Path after -i/--image from swaybg's command line (via /proc, so spaces in the path work)
+    // Target of the wallpaper symlink (scripts/wallpaper-changed.sh; a still image also for videos)
     Process {
         id: wallpaperProc
-        command: ["sh", "-c", 'for p in $(pgrep -x swaybg); do tr "\\0" "\\n" < /proc/$p/cmdline | sed -n "/^\\(-i\\|--image\\)$/{n;p;q}"; done | head -n 1 | xargs -r -d "\\n" readlink -f']
+        command: ["readlink", "-e", Quickshell.env("HOME") + "/.local/state/quickshell/wallpaper"]
         stdout: StdioCollector {
             onStreamFinished: root.wallpaper = text.trim()
         }

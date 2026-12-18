@@ -6,7 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // Wallpaper picker (from br3-dots): grid of all wallpapers, click or Enter sets one.
-// Toggle: qs ipc call wallpapers toggle   (Ctrl+Super+T)
+// Toggle: qs ipc call wallpapers toggle   (Super+Shift+T)
 Scope {
     id: root
 
@@ -20,12 +20,20 @@ Scope {
     }
 
     LazyLoader {
-        active: root.open
+        id: loader
+
+        // Stays loaded until the fold-back animation has ended (Reveal)
+        property bool keep: false
+
+        active: root.open || keep
 
         PanelWindow {
+            id: win
+
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
-            color: Qt.rgba(0, 0, 0, 0.35)
+            // The dimming fades with the unfold
+            color: Qt.rgba(0, 0, 0, 0.35 * reveal.progress)
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             WlrLayershell.namespace: "quickshell-wallpapers"
@@ -36,11 +44,20 @@ Scope {
                 onClicked: root.open = false
             }
 
+            // Centred by its full size, so the top edge stays put while it unfolds
+            Reveal {
+                id: reveal
+                x: (win.width - fullWidth) / 2
+                y: (win.height - fullHeight) / 2
+                open: root.open
+                onAliveChanged: loader.keep = alive
+            }
+
             Rectangle {
                 id: card
-                anchors.centerIn: parent
-                width: Math.min(parent.width - Theme.ps(80), Theme.ps(960))
-                height: Math.min(parent.height - Theme.ps(120), Theme.ps(620))
+                parent: reveal.holder
+                width: Math.min(win.width - Theme.ps(80), Theme.ps(960))
+                height: Math.min(win.height - Theme.ps(120), Theme.ps(620))
                 radius: Theme.radius
                 color: Theme.surface
 

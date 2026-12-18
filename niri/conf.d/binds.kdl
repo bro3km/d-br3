@@ -10,7 +10,9 @@ binds {
     // Bar
     Mod+Space hotkey-overlay-title="Bar: App launcher" { spawn "fuzzel"; }
     Ctrl+Shift+Escape hotkey-overlay-title="Bar: Power menu" { spawn-sh "~/.config/quickshell/scripts/power-menu.sh"; }
-    Ctrl+Mod+T hotkey-overlay-title="Bar: Change wallpaper" { spawn-sh "qs ipc call wallpapers toggle"; }
+    Mod+Shift+T hotkey-overlay-title="Bar: Change wallpaper" { spawn-sh "qs ipc call wallpapers toggle"; }
+    Ctrl+Mod+T hotkey-overlay-title="Bar: Wallpaper deck" { spawn-sh "qs ipc call wallpaperdeck toggle"; }
+    Ctrl+Shift+Mod+T hotkey-overlay-title="Bar: Wallpaper lootbox" { spawn-sh "qs ipc call wallpaperdeck loot"; }
     Ctrl+Mod+W hotkey-overlay-title="Bar: Random wallpaper" { spawn-sh "qs ipc call wallpaper random"; }
     Ctrl+Mod+R allow-when-locked=true hotkey-overlay-title="Bar: Restart" { spawn-sh "pkill -x qs; exec qs"; }
 
@@ -58,6 +60,9 @@ binds {
     Mod+Shift+Right hotkey-overlay-title="Window: Move right" { move-column-right; }
     Mod+Shift+Up hotkey-overlay-title="Window: Move up" { move-window-up; }
     Mod+Shift+Down hotkey-overlay-title="Window: Move down" { move-window-down; }
+    // Through a script: blocked while duplicating, the mirror would hide the window
+    Mod+Shift+Alt+Left hotkey-overlay-title="Window: Move to left screen" { spawn-sh "python3 ~/.config/niri/scripts/move-to-screen.py left"; }
+    Mod+Shift+Alt+Right hotkey-overlay-title="Window: Move to right screen" { spawn-sh "python3 ~/.config/niri/scripts/move-to-screen.py right"; }
     Mod+Q hotkey-overlay-title="Window: Close" { close-window; }
     Mod+Shift+Alt+Q hotkey-overlay-title="Window: Force kill" { spawn-sh "kill -9 \"$(niri msg --json focused-window | python3 -c 'import json, sys; print(json.load(sys.stdin)[\"pid\"])')\""; }
     Mod+Minus repeat=true hotkey-overlay-title="Window: Shrink split" { set-column-width "-10%"; }
@@ -132,6 +137,10 @@ binds {
     Mod+Shift+L allow-when-locked=true hotkey-overlay-title="Session: Sleep" { spawn-sh "systemctl suspend || loginctl suspend"; }
     Ctrl+Shift+Alt+Mod+Delete hotkey-overlay-title="Session: Shut down" { spawn-sh "systemctl poweroff || loginctl poweroff"; }
     Mod+Shift+E hotkey-overlay-title="Session: Quit niri" { quit; }
+    // Claude Computer Use emergency stop: blocks all Computer Use tools and ends running sessions.
+    // Works on the lock screen and in passthrough mode; full path so nothing in PATH can replace it.
+    // Computer Use itself never sends Super or keys bound to spawn, so it cannot press this.
+    Mod+Shift+Escape allow-when-locked=true allow-inhibiting=false hotkey-overlay-title="Session: Claude Computer Use emergency stop" { spawn "/usr/bin/claude-computer-use" "--stop"; }
     // Without allow-when-locked: does nothing on the lock screen; asks for the password
     F8 hotkey-overlay-title="Session: Face unlock on/off" { spawn-sh "qs ipc call face toggle"; }
     // F8 without Fn: the laptop sends Super+. (emoji key)

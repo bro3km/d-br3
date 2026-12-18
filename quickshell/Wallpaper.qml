@@ -5,9 +5,10 @@ import Quickshell.Io
 import QtQuick
 import Qt.labs.folderlistmodel
 
-// Wallpaper: images from the folders below, shown by swaybg.
-// The chosen image is remembered as a symlink that swaybg loads at login (niri startup.kdl).
-// Its accent colour goes to the bar, lock screen and niri focus ring (scripts/accent.py).
+// Wallpaper: images from the folders below, drawn by awww with an animated transition.
+// The chosen image is remembered as a symlink (lock screen, greeter); awww-daemon shows the last
+// one again at login (niri startup.kdl). Its accent colour goes to the bar, lock screen and
+// focus ring (scripts/accent.py).
 // With the picker's shuffle button on, the first shell start of each boot picks a random one.
 Singleton {
     id: root
@@ -15,6 +16,8 @@ Singleton {
     readonly property string home: Quickshell.env("HOME")
     readonly property var dirs: [home + "/Pictures/wallpapers"]
     readonly property string link: home + "/.local/state/quickshell/wallpaper"
+    // awww's transition (awww img --help): type random picks a different one each time
+    readonly property var transition: ["--transition-type", "random", "--transition-duration", "1.2", "--transition-fps", "60"]
     readonly property var filters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp", "*.JPG", "*.JPEG", "*.PNG","*.gif"]
 
     // All images of all folders, in folder order
@@ -103,6 +106,45 @@ Singleton {
                 thumbProc.pending = true;
             else
                 thumbProc.running = true;
+            if (sizeProc.running)
+                sizeProc.pending = true;
+            else
+                sizeProc.running = true;
+        }
+    }
+
+    // Size of each image in megapixels, for the lootbox's pack tiers: path -> MP
+    property var pixels: ({})
+
+    // Lootbox tier by resolution: 0 brown (below 4 MP, about 1080p/1200p), 1 green (up to 4K),
+    // 2 blue (a bit above 4K), 3 gold (12.5 MP and more). Unknown sizes count as brown.
+    function tier(path) {
+        const mp = pixels[path] ?? 0;
+        return mp >= 12.5 ? 3 : mp >= 8.5 ? 2 : mp >= 4 ? 1 : 0;
+    }
+
+    Process {
+        id: sizeProc
+
+        property bool pending: false
+
+        // Reads only the headers (-ping): "width height path" per image
+        command: ["sh", "-c",
+            'for p; do s=$(magick identify -ping -format "%w %h" "$p[0]" 2>/dev/null) && printf "%s %s\\n" "$s" "$p"; done',
+            "sh"].concat(root.images)
+        stdout: StdioCollector { id: sizeOut }
+        onExited: {
+            const t = {};
+            for (const line of sizeOut.text.split("\n")) {
+                const m = line.match(/^(\d+) (\d+) (.+)$/);
+                if (m)
+                    t[m[3]] = m[1] * m[2] / 1e6;
+            }
+            root.pixels = t;
+            if (pending) {
+                pending = false;
+                running = true;
+            }
         }
     }
 
@@ -128,7 +170,46 @@ Singleton {
                 root.thumbs = t;
             }
         }
-        onExited: if (pending) { pending = false; running = true }
+        onExited: {
+            if (pending) {
+                pending = false;
+                running = true;
+            } else if (!screenProc.running) {
+                screenProc.running = true;
+            }
+        }
+    }
+
+    // Copies at about screen size for awww: decoding a 6000 px image takes it half a second,
+    // a copy a fraction of that. Only shrunk, aspect kept (awww crops as before); GIFs stay
+    // originals, they may be animated. Made after the previews, 2 at a time, redone when older.
+    readonly property string screenDir: home + "/.cache/quickshell/wallpaper-screen"
+    // Images whose copy is ready: path -> true
+    property var screens: ({})
+
+    // File awww gets for an image: its copy if ready, else the image itself
+    function screenFile(path) {
+        return screens[path] ? screenDir + "/" + Qt.md5(path) + ".jpg" : path;
+    }
+
+    Process {
+        id: screenProc
+
+        command: ["sh", "-c",
+            'mkdir -p "$1"; shift; exec 3>&1; while [ $# -gt 1 ]; do '
+            + 'if [ "$2" -nt "$1" ]; then printf "%s\\n" "$1" >&3; else printf "%s\\0%s\\0" "$1" "$2"; fi; shift 2; '
+            + 'done | xargs -0 -r -n 2 -P 2 sh -c \''
+            + 'magick "$1[0]" -auto-orient -resize "2560x1600^>" -quality 92 "$2.tmp.jpg" && mv "$2.tmp.jpg" "$2"; '
+            + '[ -e "$2" ] && printf "%s\\n" "$1"\' sh',
+            "sh", root.screenDir].concat(...root.images.filter(p => !/\.gif$/i.test(p))
+                .map(p => [p, root.screenDir + "/" + Qt.md5(p) + ".jpg"]))
+        stdout: SplitParser {
+            onRead: line => {
+                const t = Object.assign({}, root.screens);
+                t[line] = true;
+                root.screens = t;
+            }
+        }
     }
 
     function rebuild() {
@@ -145,18 +226,21 @@ Singleton {
         images = list;
     }
 
-    function set(path) {
+    // how: awww img options for the transition instead of transition (the wallpaper deck has its own)
+    function set(path, how) {
         // A choice made meanwhile wins over the random one at startup
         startupPending = false;
         randomPending = false;
         current = path;
         resolve();
-        // Start the new swaybg first, then stop the old one, so there is no flash in between
+        // awww-daemon starts together with qs at login: wait up to 3 s until it answers
         Quickshell.execDetached(["sh", "-c",
-            'mkdir -p -- "$(dirname -- "$2")" && ln -sfn -- "$1" "$2" && old=$(pgrep -x swaybg); '
-            + 'setsid -f swaybg -m fill -i "$2" >/dev/null 2>&1; python3 -I "$3" "$1" >/dev/null 2>&1; '
-            + 'sleep 0.5; [ -n "$old" ] && kill $old; sh "$4"',
-            "sh", path, link, Quickshell.shellDir + "/scripts/accent.py", Quickshell.shellDir + "/scripts/greeter-sync.sh"]);
+            'mkdir -p -- "$(dirname -- "$2")" && ln -sfn -- "$1" "$2"; '
+            + 'for i in $(seq 30); do awww query >/dev/null 2>&1 && break; sleep 0.1; done; '
+            + 'awww img ' + (how ?? transition).join(" ") + ' -- "$5"; '
+            + 'python3 -I "$3" "$1" >/dev/null 2>&1; sh "$4"',
+            "sh", path, link, Quickshell.shellDir + "/scripts/accent.py", Quickshell.shellDir + "/scripts/greeter-sync.sh",
+            screenFile(path)]);
     }
 
     function random() {

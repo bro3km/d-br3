@@ -20,7 +20,7 @@ NM_APPLET_MARKER="# d-br3: the bar has its own network indicator"
 PACKAGES=(
     # Desktop
     niri quickshell xwayland-satellite xdg-desktop-portal-gnome gnome-keyring polkit
-    kitty fuzzel swaybg swayidle wl-mirror
+    kitty fuzzel awww swayidle wl-mirror
     # Used by the bar, OSD, lock screen and scripts
     pipewire pipewire-pulse wireplumber brightnessctl playerctl
     networkmanager bluez bluez-utils upower imagemagick python python-dateutil libnotify
@@ -111,7 +111,10 @@ fi
 # A missing or empty folder is skipped silently.
 if [[ ! -e $STATE/quickshell/wallpaper && -d $HOME/Pictures/wallpapers ]]; then
     wallpaper=
-    IFS= read -r -d '' wallpaper < <(find "$HOME/Pictures/wallpapers" -maxdepth 1 -type f -print0 | sort -z) || true
+    # -L follows a symlinked folder and linked files; images only, no hidden files
+    IFS= read -r -d '' wallpaper < <(find -L "$HOME/Pictures/wallpapers" -maxdepth 1 -type f \
+        -not -name '.*' \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \) \
+        -print0 | sort -z) || true
     if [[ -n $wallpaper ]]; then
         mkdir -p "$STATE/quickshell"
         ln -sfn "$wallpaper" "$STATE/quickshell/wallpaper"

@@ -36,6 +36,7 @@ ShellRoot {
 
     Lock {}
     WallpaperPicker {}
+    WallpaperDeck {}
     Keybinds {}
     OSD { notifService: notifications }
     Notifications { id: notifications }

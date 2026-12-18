@@ -23,6 +23,8 @@ ShellRoot {
     property string user: ""
     property bool busy: false
     property string error: ""
+    // Shown instead of a silent hang when the user file is missing, empty or invalid
+    property string userError: ""
     // Face unlock: "" (idle), "scanning", "failed", "stopped" (no scans left) or "ok" (recognized, starting)
     property string face: ""
     // Face scans so far; after the 2nd failed one, mouse movement doesn't scan again
@@ -50,6 +52,8 @@ ShellRoot {
     function submit(password) {
         if (busy || password === "") return;
         if (!Greetd.available) { error = "Preview: greetd is not running"; return; }
+        // No valid user: keep the message instead of waiting for a session that never comes
+        if (user === "") { error = userError; return; }
         error = "";
         busy = true;
         if (prompted) { prompted = false; Greetd.respond(password); }
@@ -60,10 +64,26 @@ ShellRoot {
         session = (session + 1) % sessions.length;
     }
 
+    // Only the first line, and only a valid user name goes to greetd
+    function setUser(raw) {
+        const name = raw.split("\n")[0].trim();
+        if (!/^[a-z_][a-z0-9_-]*\$?$/.test(name)) {
+            user = "";
+            userError = name === "" ? "No login user set up" : "Invalid login user name";
+            error = userError;
+            return;
+        }
+        user = name;
+        userError = "";
+        Face.refresh();
+        startTimer.restart();
+    }
+
     // User to log in, written by greeter/setup.sh
     FileView {
         path: root.stateDir + "/user"
-        onLoaded: { root.user = text().trim(); Face.refresh(); startTimer.restart() }
+        onLoaded: root.setUser(text())
+        onLoadFailed: root.setUser("")
     }
     // Face.refresh() reads the face unlock state first
     Timer { id: startTimer; interval: 300; onTriggered: root.start() }
